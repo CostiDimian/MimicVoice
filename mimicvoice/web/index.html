@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MimicVoice</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="icon.svg" alt="" width="30" height="30">
+  <h1>MimicVoice</h1>
+  <button id="status" class="status" type="button" disabled><i></i><span>Starting</span></button>
+  <button id="theme" class="icon" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="solid"/></svg></button>
+</header>
+
+<main>
+  <section class="stage" aria-label="Create speech">
+    <div class="voices" id="voices" role="radiogroup" aria-label="Voice"></div>
+
+    <div class="desk">
+      <div class="print" id="print" aria-hidden="true"></div>
+      <label class="hidden" for="text">Text to speak</label>
+      <textarea id="text" maxlength="5000" placeholder="Write what the voice should say"></textarea>
+      <div class="controls">
+        <label>Language<select id="language"></select></label>
+        <label>Speed <output id="speedValue">1.00×</output><input id="speed" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>
+        <div class="field"><span id="qualityLabel">Quality</span><div class="switch" role="radiogroup" aria-labelledby="qualityLabel">
+          <input type="radio" name="quality" id="fast" value="fast" checked><label for="fast">Fast</label>
+          <input type="radio" name="quality" id="best" value="best"><label for="best">Best</label>
+          <span class="thumb"></span>
+        </div></div>
+        <button id="speak" class="primary" type="button">Speak</button>
+      </div>
+      <div class="progress" id="progress" hidden>
+        <span id="progressText" role="status"></span><button type="button" class="link" id="cancel">Cancel</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="takes" aria-labelledby="takesTitle">
+    <h2 id="takesTitle">Clips</h2>
+    <ul id="clips"></ul>
+  </section>
+</main>
+
+<div class="player" id="player" aria-label="Player" inert>
+  <button id="play" class="round" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path class="p1" d="M8 5l11 7-11 7z"/><path class="p2" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <div class="now"><b id="nowVoice"></b><span id="nowText"></span></div>
+  <div class="seek" id="seek" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+  <time id="clock">0:00</time>
+  <button id="closePlayer" class="icon" type="button" aria-label="Close player"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<dialog id="add" aria-labelledby="addTitle">
+  <form id="addForm" novalidate>
+    <h2 id="addTitle">Add a voice</h2>
+    <p>Record or choose 5 to 10 seconds of clear speech without music or noise.</p>
+    <div class="sampler" id="sampler">
+      <button type="button" id="record" class="round rec" aria-label="Record"><i></i></button>
+      <div class="meter" id="meter"><span id="sampleHint">Record, or drop an audio file here</span></div>
+      <button type="button" class="quiet" id="choose">Choose file</button>
+      <input type="file" id="file" accept="audio/*" hidden>
+    </div>
+    <audio id="samplePreview" controls hidden></audio>
+    <label>Exact words in the sample<textarea id="words" rows="3" maxlength="1000"></textarea></label>
+    <label>Voice name<input id="name" type="text" maxlength="60" autocomplete="off"></label>
+    <label class="check"><input type="checkbox" id="permission"><span>This is my voice, or I have this person’s permission</span></label>
+    <p class="error" id="addError" role="alert"></p>
+    <div class="actions"><button type="button" class="quiet" id="closeAdd">Cancel</button><button class="primary" id="save">Add voice</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirm" class="small"><form method="dialog">
+  <h2 id="confirmTitle"></h2><p id="confirmText"></p>
+  <div class="actions"><button class="quiet" value="no">Keep</button><button class="danger" value="yes">Delete</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="alert"></div>
+</body>
+</html>
