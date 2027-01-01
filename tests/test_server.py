@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import threading
+import time
 from urllib.parse import quote
 
 import numpy as np
@@ -510,6 +511,10 @@ def test_cancel_queued_edit_and_requests_meanwhile(ana):
     ana.http.delete(f"/api/jobs/{job['id']}")
     release.set()
     ana.idle()
+    # The cancelled edit ends at once; its folder goes when the worker reaches it.
+    end = time.time() + 5
+    while leftovers(ana) and time.time() < end:
+        time.sleep(0.01)
     assert sorted(p.name for p in (ana.data / "voices").iterdir()) == ["Ana", "Zoe"]
 
 

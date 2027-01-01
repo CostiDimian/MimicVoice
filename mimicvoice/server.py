@@ -146,19 +146,25 @@ def run(job):
         if job.cancelled:
             raise Cancelled
         job.result = job.work(job)
-        job.progress, job.state = 1.0, "done"
+        state = "done"
     except Cancelled:
-        job.state = "cancelled"
+        state = "cancelled"
     except Exception as e:
         if not isinstance(e, HTTPException):
             log_failure("Job failed", e)
-        job.error, job.state = problem(e), "failed"
+        job.error, state = problem(e), "failed"
         if Status.phase == "ready" and not Status.engine.loaded:
             Status.phase = "sleeping"
-    finally:
-        job.stage = None
+    try:
         if job.cleanup:
             job.cleanup()
+    except Exception as e:
+        log_failure("Cleaning up failed", e)
+    # Last, so whoever sees the end of a job also finds its temporary files gone.
+    job.stage = None
+    if state == "done":
+        job.progress = 1.0
+    job.state = state
 
 
 def worker():
