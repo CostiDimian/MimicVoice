@@ -2,6 +2,9 @@
 
     python install.py            detect the graphics card
     python install.py --cpu      use the processor only
+    python install.py --dry-run  only say what would be done
+
+On Windows, install.bat finds Python (or gets a private one) and runs this.
 """
 import argparse
 import os
@@ -27,13 +30,21 @@ def choose_build(cpu_only):
         return None, "Mac (processor)"
     if cpu_only:
         return "cpu", "processor only"
+    cards = []
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=name,compute_cap", "--format=csv,noheader"],
-                             capture_output=True, text=True, timeout=30, check=True).stdout
-        name, cap = [x.strip() for x in out.strip().splitlines()[0].rsplit(",", 1)]
-        cap = float(cap)
-    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+                             capture_output=True, text=True, errors="replace", timeout=30, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    for line in out.splitlines():
+        try:
+            name, cap = [x.strip() for x in line.rsplit(",", 1)]
+            cards.append((float(cap), name))
+        except ValueError:
+            pass  # a warning, or a card that does not say what it can do
+    if not cards:
         return "cpu", "processor (no NVIDIA card found)"
+    cap, name = max(cards, key=lambda card: card[0])
     if cap < 5:
         return "cpu", f"processor ({name} is too old)"
     # cu126 still supports old cards (GTX 900/1000); RTX 50 needs cu128.
@@ -78,17 +89,41 @@ print("Voice model ready.")
 """
 
 
+def make_env():
+    """Create .venv, or rebuild one that was left half made or whose Python is gone."""
+    if PY.exists():
+        try:
+            # Not "pip --version": it prints the folder's path, which can fail on unusual letters.
+            check = [str(PY), "-c", "import pip._internal.cli.main"]
+            if subprocess.run(check, capture_output=True).returncode == 0:
+                return
+        except OSError:
+            pass
+        print("The environment in .venv is incomplete; making it again.", flush=True)
+    venv.create(ENV, clear=ENV.exists(), with_pip=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cpu", action="store_true", help="do not use the graphics card")
+    parser.add_argument("--dry-run", action="store_true", help="say what would be done, download nothing")
+    parser.add_argument("--no-pause", action="store_true", help="for install.bat: close without waiting for a key")
     args = parser.parse_args()
     if not (3, 10) <= sys.version_info[:2] <= (3, 13):
         sys.exit(f"Python 3.10 to 3.13 is needed; this is {sys.version.split()[0]}. Get it from https://www.python.org")
 
     build, label = choose_build(args.cpu)
     print(f"[1/4] Setting up for: {label}", flush=True)
-    if not PY.exists():
-        venv.create(ENV, with_pip=True)
+    if args.dry_run:
+        private = (ROOT / ".python") in Path(sys.base_prefix).resolve().parents
+        print(f"Python: {sys.version.split()[0]} at {sys.executable} "
+              f"({'private to this folder' if private else 'already on this computer'})")
+        print(f"PyTorch: {TORCH}, build {build or 'standard'}")
+        print("Dry run: nothing was installed.")
+        return
+    # pip prints paths; without this, unusual letters in them can stop it when output is redirected.
+    os.environ["PYTHONUTF8"] = "1"
+    make_env()
     print("[2/4] Downloading PyTorch (up to 3 GB)...", flush=True)
     index = ["--index-url", f"https://download.pytorch.org/whl/{build}"] if build else []
     run(PY, "-m", "pip", "install", "--disable-pip-version-check", "-q", "--progress-bar", "on",
@@ -104,8 +139,13 @@ def main():
 
 
 if __name__ == "__main__":
+    # A folder name may have letters that the console cannot show.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="replace")
     try:
         main()
     except subprocess.CalledProcessError:
         sys.exit("\nThe installation stopped because of the error above. "
                  "Check your internet connection and free disk space, then run it again; it continues where it left off.")
+    except OSError as e:
+        sys.exit(f"\nThe installation stopped: {e}. Close MimicVoice, check free disk space, then run it again.")

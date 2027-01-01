@@ -7,16 +7,23 @@ Type a text and hear it in a voice you added from a few seconds of audio. It run
 - **Voice cloning** from a 5 to 10 second sample, recorded in the app or loaded from a file
 - **31 languages** in the menu, including Romanian and English
 - **Fast and Best** quality, speaking speed, live progress and cancel
-- **Every clip is kept** as a WAV file you can play, download or delete
+- **Up to three takes** of a text, and you keep the best one
+- **Fix one sentence** of a long text without making the rest again
+- **Pauses and pronunciations:** `[pause 1.5]` in the text, and your own list of how words should be said
+- **Writes the words of your sample for you**, on your computer (an optional 1.6 GB download, offered the first time)
+- **Trim a long recording** in the app, with warnings about noise, long pauses and low volume
+- **Edit a voice** later: its name, words or sample
+- **Every clip is kept**, and can be downloaded as WAV or as WhatsApp audio (OGG/Opus)
+- **Romanian and English** interface, and suggestions for missing Romanian letters
 - **Light on memory:** made to run on a 2 GB graphics card, and frees its memory after 10 idle minutes
 
 ## Install
 
-You need [Python](https://www.python.org/downloads/) 3.10 to 3.13, about 10 GB of free disk space, and 8 GB of RAM.
+You need about 10 GB of free disk space and 8 GB of RAM.
 
-**Windows:** download this repository (Code > Download ZIP) and unpack it, or clone it. Then double-click `install.bat`, and `MimicVoice.bat` to start.
+**Windows:** download this repository (Code > Download ZIP) and unpack it, or clone it. Then double-click `install.bat`, and `MimicVoice.bat` to start. You do not need Python: if it is missing, the installer puts a private copy in the app's folder.
 
-**Linux and macOS:**
+**Linux and macOS:** with Python 3.10 to 3.13 installed,
 
 ```sh
 git clone https://github.com/CostiDimian/MimicVoice.git
@@ -34,17 +41,22 @@ The installer detects your graphics card and downloads the right version of PyTo
 
 To ignore the graphics card, install with `install.bat --cpu` or `sh install.sh --cpu`.
 
-It has been tested on Windows 11 with an NVIDIA MX110 (2 GB) and 8 GB of RAM. Other setups should work but have not been tested yet; please open an issue if yours does not.
+## Speed and memory
 
-Measured on that computer with a two-second sentence:
+Measured on Windows 11 with an NVIDIA MX110 (2 GB), an Intel i5-8265U and 8 GB of RAM, with a two-second sentence:
 
-| | Time |
-|---|---|
-| Opening the app until the model is ready | about 20 s |
-| Speak, Fast | about 30 s |
-| Speak, Best | about 60 s |
+| | 1.0 | 1.1 |
+|---|---|---|
+| Speak, Fast | 30 s | 9 s |
+| Speak, Best | 59 s | 22 s |
+| Opening the app until the model is ready | 17 to 20 s | 20 to 22 s |
+| Waking from rest | not measured the same way | 11 s |
+| Memory reserved while the model is loaded | 3.4 GB | 2.8 to 3.2 GB |
+| Memory reserved at rest | 0.3 GB | 0.3 GB |
 
-While the model is loaded, the app reserves about 3.4 GB of memory and 1 GB on the graphics card; at rest, about 0.3 GB. Newer graphics cards should be much faster.
+The first clip of a new voice takes about 20 seconds more. Without the graphics card, a four-second sentence takes about 50 seconds in Fast on the same computer.
+
+**Not tested yet:** newer NVIDIA cards, Linux and macOS with the real voice model, and computers with less than 8 GB of RAM. Please open an issue if something does not work there.
 
 ## Tips for a good voice
 
@@ -56,7 +68,7 @@ While the model is loaded, the app reserves about 3.4 GB of memory and 1 GB on t
 
 ## Your files and privacy
 
-Voices are stored in `voices/` and clips in `output/`, inside the app's folder. Nothing is uploaded: the server accepts connections from your own computer only, and the internet is used only by the installer. Git ignores both folders, so your voice is not published if you push your copy.
+Voices are stored in `voices/` and clips in `output/`, inside the app's folder. Nothing is uploaded: the server accepts connections from your own computer only, and the internet is used only by the installer and, if you agree to it, to download the model that writes the words of your samples. Git ignores both folders, so your voice is not published if you push your copy.
 
 ## Settings
 
