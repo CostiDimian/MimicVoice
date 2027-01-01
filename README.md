@@ -65,6 +65,7 @@ The first clip of a new voice takes about 20 seconds more. Without the graphics 
 - The clips copy the mood of the sample. For excited speech, record an excited sample.
 - Full sentences sound better than two or three words.
 - Use the correct letters of the language (for Romanian: ă â î ș ț).
+- The Romanian ț sometimes comes out as s, t or c, and this depends mostly on the voice. Make 3 takes and keep the best one, or redo only the sentence that went wrong; if it happens often, try another sample. In our test (four sentences, 42 ț per group), best of 3 raised the ț heard correctly from 38% to 64%; real speakers scored 71% with the same checker. Best quality, respelling it as "ts" and other model settings did not help.
 
 ## Your files and privacy
 
