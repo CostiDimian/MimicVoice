@@ -7,7 +7,6 @@ import socket
 import sys
 import threading
 import urllib.request
-import warnings
 import webbrowser
 
 
@@ -31,7 +30,6 @@ def main():
     args = parser.parse_args()
 
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    warnings.filterwarnings("ignore", message=".*ffmpeg.*")
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
 
     port = args.port

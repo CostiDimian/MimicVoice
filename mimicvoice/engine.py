@@ -2,15 +2,17 @@
 
 The step loop in ``_FastOmniVoice._generate_iterative`` follows the algorithm of
 OmniVoice (Apache-2.0, https://github.com/k2-fsa/OmniVoice). It gives the same
-kind of result with less work:
+kind of result with much less work:
 
 * the two guidance passes run separately, so the short one is not padded;
-* the fixed part of the input (texts and voice sample) is embedded only once;
+* the fixed part of the input (texts and voice sample) goes through the model only
+  once, or every few passes for the best quality, instead of every time;
 * output scores are computed only for the audio being generated;
 * no key/value cache is built, because it would never be reused.
 """
 import contextlib
 import gc
+import json
 import logging
 import math
 import os
@@ -23,12 +25,16 @@ from types import SimpleNamespace
 # not fetch its optional GPU add-ons (they need extra packages and newer cards).
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["USE_HUB_KERNELS"] = "NO"
+# pydub (used by OmniVoice to trim silence) looks for ffmpeg when imported. It is only
+# needed for reading MP3 and similar files, which this app never does with pydub.
+warnings.filterwarnings("ignore", message="Couldn't find ff", category=RuntimeWarning)
 
+import numpy as np
 import torch
-from accelerate.hooks import remove_hook_from_submodules
 from safetensors import safe_open
 from transformers import (AutoConfig, AutoFeatureExtractor, AutoTokenizer,
                           HiggsAudioV2TokenizerModel)
+from transformers.modeling_utils import AttentionInterface
 from transformers.utils import logging as hf_logging
 
 from omnivoice import OmniVoice, VoiceClonePrompt
@@ -36,13 +42,44 @@ from omnivoice.models import omnivoice as ov
 from omnivoice.utils.duration import RuleDurationEstimator
 
 log = logging.getLogger("mimicvoice")
-logging.getLogger("accelerate").setLevel(logging.ERROR)
 hf_logging.disable_progress_bar()
 MIB = 2**20
 
 
+class _Attention:
+    """Attention used by the language model, with two shortcuts.
+
+    ``full_precision``: older cards are many times slower at half-precision attention.
+    ``mode``: the voice sample and the texts (the prefix) hardly change from pass to pass.
+    "keep" stores their keys and values; "reuse" attends to the stored ones, so that only
+    the audio being generated has to go through the model.
+    """
+    full_precision = False
+    mode, prefix = None, 0
+
+    @classmethod
+    def run(cls, module, query, key, value, attention_mask, dropout=0.0, scaling=None, **_):
+        dtype = query.dtype
+        if cls.full_precision:
+            query, key, value = query.float(), key.float(), value.float()
+        if cls.mode == "keep":
+            module.kept = key[:, :, :cls.prefix].clone(), value[:, :, :cls.prefix].clone()
+        elif cls.mode == "reuse":
+            key, value = torch.cat([module.kept[0], key], 2), torch.cat([module.kept[1], value], 2)
+        groups = module.num_key_value_groups
+        if groups > 1:
+            key, value = key.repeat_interleave(groups, 1), value.repeat_interleave(groups, 1)
+        # No mask: every position may see every other one.
+        out = torch.nn.functional.scaled_dot_product_attention(query, key, value, scale=scaling)
+        return out.transpose(1, 2).contiguous().to(dtype), None
+
+
+AttentionInterface.register("mimicvoice", _Attention.run)
+
+
 class _FastOmniVoice(OmniVoice):
     run_device = torch.device("cpu")
+    refresh_every = 1  # recompute the prefix every this many passes
     on_progress = None  # called with a value from 0 to 1
     _chunk, _chunks = 0, 1
 
@@ -64,16 +101,16 @@ class _FastOmniVoice(OmniVoice):
             task.texts[0], length, task.ref_texts[0], task.ref_audio_tokens[0],
             task.langs[0], task.instructs[0], cfg.denoise)
         prefix = self._prepare_embed_inputs(inputs["input_ids"][..., :-length], inputs["audio_mask"][..., :-length])
-        total = prefix.shape[1] + length
-        # An explicit all-true mask: without one the language model would be causal.
-        full_mask = torch.ones(1, 1, total, total, dtype=torch.bool, device=dev)
+        # An explicit mask, or the language model would build a causal one. Our attention ignores it.
+        no_mask = torch.ones(1, 1, 1, 1, dtype=torch.bool, device=dev)
         tokens = torch.full((1, books, length), mask_id, dtype=torch.long, device=dev)
         offsets = self.codebook_layer_offsets.view(1, -1, 1)
         penalty = torch.arange(books, device=dev).view(1, -1, 1) * cfg.layer_penalty_factor
 
-        def scores_for(embeds):
-            n = embeds.shape[1]
-            hidden = self.llm(inputs_embeds=embeds, attention_mask=full_mask[..., :n, :n],
+        def scores_for(embeds, start=0, mode=None):
+            _Attention.mode, _Attention.prefix = mode, prefix.shape[1]
+            hidden = self.llm(inputs_embeds=embeds, attention_mask=no_mask,
+                              position_ids=torch.arange(start, start + embeds.shape[1], device=dev)[None],
                               use_cache=False, return_dict=True)[0][:, -length:]
             return self.audio_heads(hidden).view(1, length, books, -1).permute(0, 2, 1, 3).float()
 
@@ -85,7 +122,11 @@ class _FastOmniVoice(OmniVoice):
             remaining -= count
             if count > 0:
                 target = self.audio_embeddings(tokens + offsets).sum(dim=1)
-                with_voice = scores_for(torch.cat([prefix, target.to(prefix.dtype)], dim=1))
+                if step % self.refresh_every == 0:
+                    with_voice = scores_for(torch.cat([prefix, target.to(prefix.dtype)], dim=1),
+                                            mode="keep" if self.refresh_every > 1 else None)
+                else:
+                    with_voice = scores_for(target, start=prefix.shape[1], mode="reuse")
                 without = scores_for(target)
                 picked, score = self._predict_tokens_with_scoring(with_voice, without, cfg)
                 score = score - penalty
@@ -102,6 +143,22 @@ class _FastOmniVoice(OmniVoice):
                 self.on_progress((self._chunk + (step + 1) / cfg.num_step) / self._chunks)
         self._chunk += 1
         return [tokens[0]]
+
+
+class _WordTable(torch.nn.Module):
+    """The table of word vectors, read from disk. It is 300 MB, and a clip needs only a few rows, once."""
+
+    def __init__(self, path, name, device, dtype):
+        super().__init__()
+        with open(path, "rb") as f:
+            size = int.from_bytes(f.read(8), "little")
+            info = json.loads(f.read(size))[name]
+        kinds = {"F16": np.float16, "F32": np.float32}
+        self.rows = np.memmap(path, kinds[info["dtype"]], "r", 8 + size + info["data_offsets"][0], tuple(info["shape"]))
+        self.device, self.dtype = device, dtype
+
+    def forward(self, ids):
+        return torch.from_numpy(self.rows[ids.cpu().numpy()]).to(self.device, self.dtype)
 
 
 def _load_decoder(path):
@@ -146,42 +203,56 @@ class Engine:
 
     def _load(self, device):
         gpu = device.type == "cuda"
-        free = torch.cuda.mem_get_info()[0] / MIB if gpu else 0
-        # Small cards: keep the word table (about 300 MiB, used once per clip) in normal RAM.
-        roomy = free > 2600
-        parts = {"": device}
-        if gpu and not roomy:
-            parts["llm.embed_tokens"] = "cpu"
-            parts = {k: parts[k] for k in ("llm.embed_tokens", "")}
-            parts.update({k: device for k in ("llm.layers", "llm.norm", "llm.rotary_emb", "audio_embeddings",
-                                              "audio_heads", "codebook_layer_offsets")})
-            del parts[""]
-        # train=True only means "do not load the audio models"; we load a smaller one below.
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            model = _FastOmniVoice.from_pretrained(
-                str(self.dir), train=True, device_map=parts, dtype=torch.float16 if gpu else torch.float32)
-        remove_hook_from_submodules(model)
+        dtype = torch.float16 if gpu else torch.float32
+        path = str(self.dir / "model.safetensors")
+        config = OmniVoice.config_class.from_pretrained(str(self.dir))
+        config._attn_implementation = "sdpa"
+        with torch.device("meta"):
+            model = _FastOmniVoice(config)
+        model.llm.embed_tokens = _WordTable(path, "llm.embed_tokens.weight", device, dtype)
+        # Straight from the file to where each weight is used, one at a time, to keep the peak low.
+        with safe_open(path, framework="pt", device=str(device)) as f:
+            state = {k: f.get_tensor(k) for k in f.keys() if k != "llm.embed_tokens.weight"}
+            state = {k: v.to(dtype) if v.is_floating_point() else v.clone() for k, v in state.items()}
+        model.load_state_dict(state, strict=False, assign=True)
+        del state
+        model.codebook_layer_offsets = (
+            torch.arange(config.num_audio_codebook, device=device) * config.audio_vocab_size)
+        model.llm.rotary_emb = type(model.llm.rotary_emb)(model.llm.config).to(device)
+        missing = [n for n, t in [*model.named_parameters(), *model.named_buffers()] if t.is_meta]
+        if missing:
+            raise RuntimeError(f"the voice model file is incomplete ({missing[0]})")
         model.run_device = device
-        if gpu and not roomy:
-            table = model.llm.embed_tokens
-            lookup = table.forward
-            table.forward = lambda ids: lookup(ids.to(table.weight.device)).to(device)
+        model.llm.set_attn_implementation("mimicvoice")
         audio = self.dir / "audio_tokenizer"
         model.text_tokenizer = AutoTokenizer.from_pretrained(str(self.dir))
         model.audio_tokenizer = _load_decoder(str(audio))
-        if roomy:
-            model.audio_tokenizer.to(device)
+        if gpu and torch.cuda.mem_get_info()[0] / MIB > 1500:
+            model.audio_tokenizer.to(device)  # small cards need the space for speaking
         model.feature_extractor = AutoFeatureExtractor.from_pretrained(str(audio))
         model.sampling_rate = model.feature_extractor.sampling_rate
         model.duration_estimator = RuleDurationEstimator()
         return model.eval()
 
     def _self_test(self):
-        m = self.model
+        """Fail early if the card cannot run the model, and pick its faster kind of attention."""
+        x = torch.randn(1, 16, 160, 128, device="cuda")
+
+        def seconds(q):
+            for repeat in range(4):
+                if repeat == 1:  # the first run only warms up
+                    torch.cuda.synchronize()
+                    start = time.perf_counter()
+                torch.nn.functional.scaled_dot_product_attention(q, q, q)
+            torch.cuda.synchronize()
+            return time.perf_counter() - start
+
         with torch.inference_mode():
-            x = torch.zeros(1, 4, m.config.llm_config.hidden_size, device=m.device, dtype=torch.float16)
-            m.llm(inputs_embeds=x, use_cache=False)[0].sum().item()
+            _Attention.full_precision = seconds(x) * 1.2 < seconds(x.half())
+            y = torch.zeros(1, 4, self.model.config.llm_config.hidden_size, device="cuda", dtype=torch.float16)
+            _Attention.mode = None
+            self.model.llm(inputs_embeds=y, attention_mask=torch.ones(1, 1, 1, 1, dtype=torch.bool, device="cuda"),
+                           use_cache=False)[0].sum().item()
 
     def encode_voice(self, wav_path, words, save_to):
         """Turn a voice sample into a small reusable file. Does not need the speech model."""
@@ -200,6 +271,8 @@ class Engine:
         model = self.model
         prompt = VoiceClonePrompt.load(str(prompt_path))
         model.on_progress = on_progress
+        # Measured on 40 clips: words and voice match stay as good as when recomputing every time.
+        model.refresh_every = 4 if steps > 16 else steps
         model._chunk, model._chunks = 0, 1
         torch.manual_seed(int(time.time() * 1000) % 2**31 if seed is None else seed)
         try:
