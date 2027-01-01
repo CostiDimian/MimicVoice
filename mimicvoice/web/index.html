@@ -6,76 +6,146 @@
 <title>MimicVoice</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<script src="i18n.js" defer></script>
+<script src="audio.js" defer></script>
 <script src="app.js" defer></script>
+<script src="voice.js" defer></script>
+<script src="extras.js" defer></script>
 </head>
 <body>
 <header>
   <img src="icon.svg" alt="" width="30" height="30">
   <h1>MimicVoice</h1>
-  <button id="status" class="status" type="button" disabled><i></i><span>Starting</span></button>
-  <button id="theme" class="icon" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="solid"/></svg></button>
+  <button id="status" class="status" type="button" disabled><i></i><span><span id="statusText"></span><span id="statusDevice"></span></span></button>
+  <div class="uilang" role="group" data-i18n-label="uiLanguage"><button type="button" data-ui="ro" lang="ro" aria-label="Română">RO</button><button type="button" data-ui="en" lang="en" aria-label="English">EN</button></div>
+  <button id="theme" class="icon" type="button" data-i18n-label="themeSwitch"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="solid"/></svg></button>
 </header>
 
 <main>
-  <section class="stage" aria-label="Create speech">
-    <div class="voices" id="voices" role="radiogroup" aria-label="Voice"></div>
+  <section class="stage" data-i18n-label="createSpeech">
+    <div class="voices" id="voices" role="radiogroup" data-i18n-label="voice"></div>
+    <div class="progress task" id="voiceTask" hidden><i class="spin"></i><span id="voiceTaskText" role="status"></span><button type="button" class="link" id="voiceTaskCancel" data-i18n="cancel"></button></div>
 
     <div class="desk">
       <div class="print" id="print" aria-hidden="true"></div>
-      <label class="hidden" for="text">Text to speak</label>
-      <textarea id="text" maxlength="5000" placeholder="Write what the voice should say"></textarea>
+      <label class="hidden" for="text" data-i18n="textLabel"></label>
+      <textarea id="text" maxlength="5000" data-i18n-ph="textPlaceholder"></textarea>
+      <div class="suggest" id="suggest" hidden>
+        <div><span data-i18n="suggestion"></span><p id="suggestText" lang="ro"></p></div>
+        <button type="button" class="quiet slim" id="useSuggestion" data-i18n="use"></button>
+        <button type="button" class="link" id="ignoreSuggestion" data-i18n="ignore"></button>
+      </div>
+      <div class="textTools">
+        <button type="button" id="pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg><span data-i18n="insertPause"></span></button>
+        <button type="button" id="pronounce" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span data-i18n="pronunciations"></span></button>
+      </div>
       <div class="controls">
-        <label>Language<select id="language"></select></label>
-        <label>Speed <output id="speedValue">1.00×</output><input id="speed" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>
-        <div class="field"><span id="qualityLabel">Quality</span><div class="switch" role="radiogroup" aria-labelledby="qualityLabel">
-          <input type="radio" name="quality" id="fast" value="fast" checked><label for="fast">Fast</label>
-          <input type="radio" name="quality" id="best" value="best"><label for="best">Best</label>
+        <label><span data-i18n="language"></span><select id="language"></select></label>
+        <label><span data-i18n="speed"></span> <output id="speedValue"></output><input id="speed" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>
+        <div class="field"><span id="qualityLabel" data-i18n="quality"></span><div class="switch" role="radiogroup" aria-labelledby="qualityLabel">
+          <input type="radio" name="quality" id="fast" value="fast" checked><label for="fast" data-i18n="fast"></label>
+          <input type="radio" name="quality" id="best" value="best"><label for="best" data-i18n="best"></label>
           <span class="thumb"></span>
         </div></div>
-        <button id="speak" class="primary" type="button">Speak</button>
+        <div class="field"><span id="takesLabel" data-i18n="takes"></span><div class="switch three" role="radiogroup" aria-labelledby="takesLabel">
+          <input type="radio" name="takes" id="takes1" value="1" checked><label for="takes1">1</label>
+          <input type="radio" name="takes" id="takes2" value="2"><label for="takes2">2</label>
+          <input type="radio" name="takes" id="takes3" value="3"><label for="takes3">3</label>
+          <span class="thumb"></span>
+        </div></div>
+        <button id="speak" class="primary" type="button" data-i18n="speak"></button>
       </div>
       <div class="progress" id="progress" hidden>
-        <span id="progressText" role="status"></span><button type="button" class="link" id="cancel">Cancel</button>
+        <span id="progressText" role="status"></span><button type="button" class="link" id="cancel" data-i18n="cancel"></button>
       </div>
     </div>
   </section>
 
   <section class="takes" aria-labelledby="takesTitle">
-    <h2 id="takesTitle">Clips</h2>
+    <h2 id="takesTitle" data-i18n="clips"></h2>
+    <input type="search" id="search" data-i18n-ph="search" data-i18n-label="search" autocomplete="off" hidden>
     <ul id="clips"></ul>
   </section>
 </main>
 
-<div class="player" id="player" aria-label="Player" inert>
-  <button id="play" class="round" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path class="p1" d="M8 5l11 7-11 7z"/><path class="p2" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+<div class="player" id="player" data-i18n-label="player" inert>
+  <button id="play" class="round" type="button"><svg viewBox="0 0 24 24"><path class="p1" d="M8 5l11 7-11 7z"/><path class="p2" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
   <div class="now"><b id="nowVoice"></b><span id="nowText"></span></div>
-  <div class="seek" id="seek" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+  <div class="seek" id="seek" role="slider" tabindex="0" data-i18n-label="position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
   <time id="clock">0:00</time>
-  <button id="closePlayer" class="icon" type="button" aria-label="Close player"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button id="closePlayer" class="icon" type="button" data-i18n-label="closePlayer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
+
+<div id="menu" popover role="menu"></div>
 
 <dialog id="add" aria-labelledby="addTitle">
   <form id="addForm" novalidate>
-    <h2 id="addTitle">Add a voice</h2>
-    <p>Record or choose 5 to 10 seconds of clear speech without music or noise.</p>
-    <div class="sampler" id="sampler">
-      <button type="button" id="record" class="round rec" aria-label="Record"><i></i></button>
-      <div class="meter" id="meter"><span id="sampleHint">Record, or drop an audio file here</span></div>
-      <button type="button" class="quiet" id="choose">Choose file</button>
-      <input type="file" id="file" accept="audio/*" hidden>
+    <h2 id="addTitle"></h2>
+    <p id="addIntro"></p>
+    <div id="currentSample" class="currentSample">
+      <button type="button" id="playCurrent" class="round small" data-i18n-label="play"><svg viewBox="0 0 24 24"><path class="p1" d="M8 5l11 7-11 7z"/><path class="p2" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <span data-i18n="currentSample"></span>
+      <div id="currentBars"></div>
+      <span id="currentLength" class="soft"></span>
     </div>
-    <audio id="samplePreview" controls hidden></audio>
-    <label>Exact words in the sample<textarea id="words" rows="3" maxlength="1000"></textarea></label>
-    <label>Voice name<input id="name" type="text" maxlength="60" autocomplete="off"></label>
-    <label class="check"><input type="checkbox" id="permission"><span>This is my voice, or I have this person’s permission</span></label>
+    <p id="replaceHint" data-i18n="replaceSample"></p>
+    <div class="sampler" id="sampler">
+      <button type="button" id="record" class="round rec" data-i18n-label="record"><i></i></button>
+      <div class="meter" id="meter"></div>
+      <button type="button" class="quiet" id="choose" data-i18n="chooseFile"></button>
+      <input type="file" id="file" accept="audio/*,video/*" hidden>
+    </div>
+    <div id="trim" hidden>
+      <div class="waveBox">
+        <div class="wave" id="wave">
+          <div id="waveBars" aria-hidden="true"></div>
+          <i id="playhead" hidden></i>
+          <div class="handle start" id="handleA" role="slider" tabindex="0" data-i18n-label="selStart"></div>
+          <div class="handle end" id="handleB" role="slider" tabindex="0" data-i18n-label="selEnd"></div>
+        </div>
+      </div>
+      <label class="scrollLine" id="scrollLine" hidden><input type="range" id="scroll" min="0" step="0.1" data-i18n-label="scroll"><span id="scrollText"></span></label>
+      <div class="selLine"><span id="selText"></span><button type="button" class="quiet slim" id="playSelection" data-i18n="playSelection"></button></div>
+      <ul class="warnings" id="warnings" role="status"></ul>
+    </div>
+    <div class="wordsHead"><label for="words" data-i18n="words"></label><button type="button" class="quiet slim" id="transcribe" data-i18n="writeWords"></button></div>
+    <textarea id="words" rows="3" maxlength="1000"></textarea>
+    <div class="progress" id="transcribeLine" hidden><i class="spin"></i><span id="transcribeText" role="status"></span><button type="button" class="link" id="transcribeCancel" data-i18n="cancel"></button></div>
+    <p class="hint" id="wordsHint" data-i18n="checkWords" hidden></p>
+    <div class="pair">
+      <label><span data-i18n="voiceName"></span><input id="name" type="text" maxlength="60" autocomplete="off"></label>
+      <label><span data-i18n="voiceLanguage"></span><select id="voiceLanguage"></select></label>
+    </div>
+    <label class="check" id="permissionLine"><input type="checkbox" id="permission"><span data-i18n="permission"></span></label>
     <p class="error" id="addError" role="alert"></p>
-    <div class="actions"><button type="button" class="quiet" id="closeAdd">Cancel</button><button class="primary" id="save">Add voice</button></div>
+    <div class="actions"><button type="button" class="quiet" id="closeAdd" data-i18n="cancel"></button><button class="primary" id="save"></button></div>
+  </form>
+</dialog>
+
+<dialog id="sentences" aria-labelledby="sentencesTitle">
+  <h2 id="sentencesTitle" data-i18n="sentencesTitle"></h2>
+  <p data-i18n="sentencesIntro"></p>
+  <ul class="parts" id="parts"></ul>
+  <div class="progress" id="partTask" hidden><i class="spin"></i><span id="partText" role="status"></span><button type="button" class="link" id="partCancel" data-i18n="cancel"></button></div>
+  <p class="error" id="partError" role="alert"></p>
+  <div class="actions"><button type="button" class="quiet" id="closeSentences" data-i18n="close"></button></div>
+</dialog>
+
+<dialog id="pron" aria-labelledby="pronTitle">
+  <form id="pronForm" novalidate>
+    <h2 id="pronTitle" data-i18n="pronunciations"></h2>
+    <p data-i18n="pronIntro"></p>
+    <div class="pronHead" aria-hidden="true"><span data-i18n="word"></span><span data-i18n="say"></span></div>
+    <ul id="pronRows"></ul>
+    <button type="button" class="quiet slim" id="addRow" data-i18n="addRow"></button>
+    <p class="error" id="pronError" role="alert"></p>
+    <div class="actions"><button type="button" class="quiet" id="closePron" data-i18n="cancel"></button><button class="primary" data-i18n="save"></button></div>
   </form>
 </dialog>
 
 <dialog id="confirm" class="small"><form method="dialog">
   <h2 id="confirmTitle"></h2><p id="confirmText"></p>
-  <div class="actions"><button class="quiet" value="no">Keep</button><button class="danger" value="yes">Delete</button></div>
+  <div class="actions"><button class="quiet" value="no" id="confirmNo"></button><button class="danger" value="yes" id="confirmYes"></button></div>
 </form></dialog>
 <div class="toast" id="toast" role="alert"></div>
 </body>

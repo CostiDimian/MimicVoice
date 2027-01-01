@@ -1,17 +1,20 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const LANGUAGES = { ro: "Romanian", en: "English", ar: "Arabic", bg: "Bulgarian", zh: "Chinese", hr: "Croatian", cs: "Czech", da: "Danish", nl: "Dutch", fi: "Finnish", fr: "French", de: "German", el: "Greek", he: "Hebrew", hi: "Hindi", hu: "Hungarian", id: "Indonesian", it: "Italian", ja: "Japanese", ko: "Korean", nb: "Norwegian", pl: "Polish", pt: "Portuguese", ru: "Russian", sr: "Serbian", sk: "Slovak", es: "Spanish", sv: "Swedish", tr: "Turkish", uk: "Ukrainian", vi: "Vietnamese" };
+const LANGUAGES = ["ro", "en", "ar", "bg", "zh", "hr", "cs", "da", "nl", "fi", "fr", "de", "el", "he", "hi", "hu", "id", "it", "ja", "ko", "nb", "pl", "pt", "ru", "sr", "sk", "es", "sv", "tr", "uk", "vi"];
 const store = { get: (k, d) => localStorage.getItem("mv-" + k) ?? d, set: (k, v) => localStorage.setItem("mv-" + k, v) };
-let voices = [], clips = [], voice = store.get("voice", ""), job = null, phase = "starting";
+let voices = [], clips = [], voice = store.get("voice", ""), job = null, phase = "starting", lastStatus = null;
 
 async function api(path, options = {}) {
   let r;
   try { r = await fetch("/api/" + path, options); }
-  catch { throw new Error("MimicVoice is not running. Start it again, then reload this page."); }
+  catch { throw Object.assign(new Error(t("err_offline")), { code: "offline" }); }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something in the form is not valid.");
+  if (!r.ok) throw Object.assign(new Error(errText(data.detail)), { code: data.detail?.code, detail: data.detail });
   return data;
 }
+const json = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+// Errors are kept as objects so they read in the language chosen now.
+const failure = e => e.detail ? errText(e.detail) : e.code ? t("err_" + e.code) : e.message;
 const enc = encodeURIComponent;
 let toastTimer;
 function toast(message) {
@@ -23,9 +26,16 @@ function el(tag, props = {}, ...children) {
   e.append(...children); return e;
 }
 function icon(path) {
-  const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24">${path}</svg>`; return t.content.firstChild;
+  const box = document.createElement("template"); box.innerHTML = `<svg viewBox="0 0 24 24">${path}</svg>`; return box.content.firstChild;
+}
+function iconButton(cls, path, label, onclick) {
+  const b = el("button", { type: "button", className: cls, onclick }, icon(path));
+  b.setAttribute("aria-label", label); return b;
 }
 const PLAY = '<path class="p1" d="M8 5l11 7-11 7z"/><path class="p2" d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
+const PENCIL = '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>';
+const DOTS = '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>';
 
 // A voiceprint: mirrored bars drawn from the real sound.
 function bars(peaks, count, cls = "") {
@@ -41,16 +51,57 @@ function bars(peaks, count, cls = "") {
 }
 const FLAT = Array(120).fill(0.05);
 
+// A yes/no question; resolves true for yes.
+function ask(title, text, { yes = t("del"), no = t("keep"), danger = true } = {}) {
+  $("confirmTitle").textContent = title; $("confirmText").textContent = text;
+  $("confirmYes").textContent = yes; $("confirmNo").textContent = no;
+  $("confirmYes").className = danger ? "danger" : "primary";
+  const d = $("confirm"); d.returnValue = "no"; d.showModal();
+  return new Promise(done => d.addEventListener("close", () => done(d.returnValue === "yes"), { once: true }));
+}
+
+// ---------- jobs ----------
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const following = new Set();
+async function follow(id, onUpdate) {
+  following.add(id);
+  try {
+    for (;;) {
+      const j = await api("jobs/" + id);
+      if (["done", "failed", "cancelled"].includes(j.state)) return j;
+      await onUpdate?.(j); await wait(600);
+    }
+  } catch (e) { following.delete(id); throw e; }
+}
+const cancelJob = id => api("jobs/" + id, { method: "DELETE" }).catch(() => {});
+// What a job is doing, in words. `clock` remembers when progress began, to guess the time left.
+function describeJob(j, timer = {}) {
+  if (j.state === "queued") return t("queued");
+  let text = t(j.stage ?? (phase === "loading" ? "loading" : "gettingReady"));
+  if (j.takes > 1 && j.stage === "speaking") text += `, ${t("takeOf", { take: j.take, takes: j.takes })}`;
+  if (j.progress > 0 && j.progress < 1) {
+    if (!timer.start) { timer.start = Date.now(); timer.first = j.progress; }
+    const left = j.progress > timer.first ? (Date.now() - timer.start) / (j.progress - timer.first) * (1 - j.progress) / 1000 : 0;
+    text += ` · ${Math.round(j.progress * 100)}%`;
+    if (left) text += `, ${left < 60 ? t("secondsLeft", { n: Math.ceil(left) }) : t("minutesLeft", { n: Math.ceil(left / 60) })}`;
+  }
+  return text;
+}
+
 // ---------- voices ----------
 function drawVoices() {
   if (!voices.some(v => v.name === voice)) voice = voices[0]?.name ?? "";
   $("voices").replaceChildren(...voices.map(v => {
     const b = el("button", { type: "button", className: "voice", title: v.words, onclick: () => pick(v.name) }, el("b", { textContent: v.name }), bars(v.peaks, 28));
     b.setAttribute("role", "radio"); b.setAttribute("aria-checked", v.name === voice); b.dataset.name = v.name;
-    const x = el("button", { type: "button", className: "icon x", onclick: () => removeVoice(v.name) }, icon('<path d="M6 6l12 12M18 6L6 18"/>'));
-    x.setAttribute("aria-label", `Delete ${v.name}`);
-    return el("div", { className: "slot" }, b, x);
-  }), el("button", { type: "button", className: "voice new", textContent: "Add a voice", onclick: openAdd }));
+    const tools = el("div", { className: "cardTools" },
+      iconButton("icon", PENCIL, t("editLabel", { name: v.name }), () => openVoice(v)),
+      iconButton("icon", CROSS, t("deleteLabel", { name: v.name }), () => removeVoice(v.name)));
+    return el("div", { className: "slot" }, b, tools);
+  }), el("button", { type: "button", className: "voice new", textContent: t("addVoice"), onclick: () => openVoice() }));
+  // Bring the chosen voice into view without moving the page.
+  const row = $("voices"), chosen = row.querySelector('[aria-checked="true"]')?.parentElement;
+  if (chosen) row.scrollLeft = Math.max(Math.min(row.scrollLeft, chosen.offsetLeft - row.offsetLeft), chosen.offsetLeft - row.offsetLeft + chosen.offsetWidth - row.clientWidth + 8);
   drawPrint(); refresh();
 }
 function pick(name) {
@@ -62,61 +113,117 @@ function drawPrint() {
   const p = voices.find(v => v.name === voice)?.peaks ?? FLAT;
   $("print").replaceChildren(bars(p, 90), bars(p, 90, "fill"));
 }
-function ask(title, text) {
-  $("confirmTitle").textContent = title; $("confirmText").textContent = text;
-  const d = $("confirm"); d.returnValue = "no"; d.showModal();
-  return new Promise(done => d.addEventListener("close", () => done(d.returnValue === "yes"), { once: true }));
-}
 async function removeVoice(name) {
-  if (!await ask(`Delete “${name}”?`, "The voice and its sample are removed from this computer. Clips you made with it stay.")) return;
-  try { await api("voices/" + enc(name), { method: "DELETE" }); await reload(); } catch (e) { toast(e.message); }
+  if (!await ask(t("deleteVoiceTitle", { name }), t("deleteVoiceText"))) return;
+  try { await api("voices/" + enc(name), { method: "DELETE" }); await reload(); } catch (e) { toast(failure(e)); }
 }
 
 // ---------- clips ----------
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-function ago(t) {
-  const m = Math.round((Date.now() / 1000 - t) / 60);
-  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t * 1000).toLocaleDateString();
+function ago(at) {
+  const m = Math.round((Date.now() / 1000 - at) / 60);
+  return m < 1 ? t("justNow") : m < 60 ? t("minAgo", { n: m }) : m < 1440 ? t("hAgo", { n: Math.round(m / 60) }) : new Date(at * 1000).toLocaleDateString(locale());
 }
-function clipRow(c, entering) {
-  const play = el("button", { type: "button", className: "round", onclick: () => toggle(c) }, icon(PLAY));
-  play.setAttribute("aria-label", "Play");
-  const save = el("a", { className: "icon", href: `/api/clips/${enc(c.id)}?download=true` }, icon('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'));
-  save.setAttribute("aria-label", "Download");
-  const del = el("button", { type: "button", className: "icon" }, icon('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'));
-  del.setAttribute("aria-label", "Delete");
-  const li = el("li", { className: "clip" + (entering ? " enter" : "") }, el("div", {}, el("div", { className: "row" }, play,
-    el("div", {}, el("p", { textContent: c.text, title: c.text }), el("small", {}, ...[c.voice, clock(Math.max(1, Math.round(c.seconds))), ago(c.created)].filter(Boolean).map(t => el("span", { textContent: t })))),
-    el("div", { className: "tools" }, save, del))));
-  li.dataset.id = c.id;
-  del.onclick = async () => {
-    if (!await ask("Delete this clip?", c.text)) return;
-    try {
-      if (current?.id === c.id) closePlayer();
-      await api("clips/" + enc(c.id), { method: "DELETE" });
-      clips = clips.filter(k => k.id !== c.id); li.classList.add("leave");
-      setTimeout(() => { li.remove(); if (!clips.length) drawClips(); }, 400);
-    } catch (e) { toast(e.message); }
-  };
+const meta = (...items) => el("small", {}, ...items.filter(Boolean).map(x => el("span", { textContent: x })));
+const length = c => clock(Math.max(1, Math.round(c.seconds)));
+function playButton(c) {
+  const b = iconButton("round", PLAY, t("play"), () => toggle(c));
+  b.dataset.id = c.id; return b;
+}
+const moreButton = c => {
+  const b = iconButton("icon more", DOTS, t("more"), () => openMenu(c, b));
+  b.setAttribute("aria-haspopup", "menu"); return b;
+};
+// One row per clip; the takes of one request share a block.
+function clipRow(list, entering) {
+  const c = list[0];
+  let body;
+  if (list.length === 1 && !c.group) {
+    body = el("div", { className: "row" }, playButton(c),
+      el("div", {}, el("p", { textContent: c.text, title: c.text }), meta(c.voice, length(c), ago(c.created))), moreButton(c));
+  } else {
+    body = el("div", { className: "group" },
+      el("div", { className: "groupHead" }, el("p", { textContent: c.text, title: c.text }), meta(c.voice, list.length > 1 && t("takesCount", { n: list.length }), ago(c.created))),
+      ...list.map(k => el("div", { className: "row take", id: "row-" + k.id }, playButton(k),
+        el("div", { className: "takeName" }, el("b", { textContent: t("takeN", { n: k.take }) }), el("small", { textContent: length(k) })),
+        el("div", { className: "tools" }, el("button", { type: "button", className: "quiet slim", textContent: t("keepThis"), onclick: () => keepTake(k) }), moreButton(k)))));
+  }
+  const li = el("li", { className: "clip" + (entering ? " enter" : "") }, el("div", {}, body));
+  li.dataset.ids = list.map(k => k.id).join(" ");
   if (entering) requestAnimationFrame(() => requestAnimationFrame(() => li.classList.remove("enter")));
   return li;
 }
-function drawClips(newId) {
-  $("clips").replaceChildren(...(clips.length ? clips.map(c => clipRow(c, c.id === newId))
-    : [el("li", { className: "empty", textContent: voices.length ? "Your clips appear here after you press Speak." : "Add a voice first, then write something for it to say." })]));
+const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+let drawn = new Set();
+function drawClips() {
+  $("search").hidden = clips.length <= 5;
+  const wanted = $("search").hidden ? "" : plain($("search").value.trim());
+  const groups = new Map();
+  for (const c of clips) groups.set(c.group ?? c.id, [...groups.get(c.group ?? c.id) ?? [], c]);
+  const shown = [...groups.values()].filter(list => !wanted || list.some(c => plain(c.text + "\n" + c.voice).includes(wanted)));
+  for (const list of shown) list.sort((a, b) => (a.take ?? 0) - (b.take ?? 0));
+  // Only clips made since the last drawing slide in.
+  const fresh = c => drawn.size > 0 && !drawn.has(c.id);
+  $("clips").replaceChildren(...(shown.length ? shown.map(list => clipRow(list, list.every(fresh)))
+    : [el("li", { className: "empty", textContent: clips.length ? t("noMatch") : voices.length ? t("emptyClips") : t("emptyNoVoice") })]));
+  drawn = new Set(clips.map(c => c.id)); drawn.add("");
   markCurrent();
 }
-async function reload(newId) {
+async function reload() {
   ({ voices, clips } = await api("library"));
-  drawVoices(); drawClips(newId);
+  if (current && !clips.some(c => c.id === current.id)) closePlayer();
+  drawVoices(); drawClips();
 }
+$("search").oninput = drawClips;
+
+async function keepTake(c) {
+  if (!await ask(t("keepTitle", { n: c.take }), t("keepText"), { yes: t("keepOnly"), no: t("goBack"), danger: false })) return;
+  try {
+    await api(`clips/${enc(c.id)}/keep`, { method: "POST" }); await reload();
+    document.querySelector(`.round[data-id="${CSS.escape(c.id)}"]`)?.focus();
+  } catch (e) { toast(failure(e)); }
+}
+async function deleteClip(c) {
+  if (!await ask(t("deleteClipTitle"), c.text)) return;
+  try {
+    if (current?.id === c.id) closePlayer();
+    await api("clips/" + enc(c.id), { method: "DELETE" });
+    const li = [...$("clips").children].find(li => li.dataset.ids === c.id);
+    clips = clips.filter(k => k.id !== c.id);
+    if (li) { li.classList.add("leave"); await wait(400); }
+    drawClips();
+  } catch (e) { toast(failure(e)); }
+}
+
+// ---------- clip menu ----------
+function openMenu(c, button) {
+  const item = (label, onclick) => el("button", { type: "button", textContent: label, onclick: () => { $("menu").hidePopover(); onclick(); } });
+  const link = (label, format) => el("a", { textContent: label, href: `/api/clips/${enc(c.id)}?download=true&format=${format}`, download: "", onclick: () => $("menu").hidePopover() });
+  const items = [link(t("dlWav"), "wav"), link(t("dlOgg"), "ogg"),
+    c.parts?.length ? item(t("editSentences"), () => openSentences(c)) : null,
+    item(t("del"), () => deleteClip(c))].filter(Boolean);
+  items.forEach(i => i.setAttribute("role", "menuitem"));
+  items.at(-1).className = "bad";
+  const menu = $("menu"); menu.replaceChildren(...items); menu.showPopover();
+  const r = button.getBoundingClientRect(), h = menu.offsetHeight;
+  menu.style.left = Math.max(8, r.right - menu.offsetWidth) + "px";
+  menu.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
+  menu.opener = button; items[0].focus();
+}
+$("menu").onkeydown = e => {
+  const items = [...$("menu").children], i = items.indexOf(document.activeElement);
+  const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+  if (to !== undefined) { e.preventDefault(); items[(to + items.length) % items.length].focus(); }
+  if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); $("menu").hidePopover(); $("menu").opener?.focus(); }
+};
+$("clips").addEventListener("scroll", () => $("menu").hidePopover());
 
 // ---------- player ----------
 const audio = new Audio(); let current = null, frame;
 function toggle(c) {
   if (current?.id === c.id) { audio.paused ? audio.play() : audio.pause(); return; }
-  current = c; audio.src = `/api/clips/${enc(c.id)}`;
-  $("nowVoice").textContent = c.voice || "Clip"; $("nowText").textContent = c.text;
+  current = c; audio.src = `/api/clips/${enc(c.id)}?v=${c.seconds}-${c.took ?? 0}`;
+  $("nowVoice").textContent = c.voice || t("clip"); $("nowText").textContent = c.text;
   $("seek").replaceChildren(bars(c.peaks, 100), bars(c.peaks, 100, "fill"));
   document.body.classList.add("playing"); $("player").inert = false;
   audio.play().catch(() => {}); tick();
@@ -131,10 +238,10 @@ function tick() {
 }
 function markCurrent() {
   const on = current && !audio.paused;
-  $("play").classList.toggle("on", !!on); $("play").setAttribute("aria-label", on ? "Pause" : "Play");
-  document.querySelectorAll(".clip").forEach(li => {
-    const me = li.dataset.id === current?.id; li.classList.toggle("current", me);
-    const b = li.querySelector(".round"); b?.classList.toggle("on", !!(me && on)); b?.setAttribute("aria-label", me && on ? "Pause" : "Play");
+  $("play").classList.toggle("on", !!on); $("play").setAttribute("aria-label", t(on ? "pause" : "play"));
+  document.querySelectorAll("#clips .row").forEach(row => {
+    const b = row.querySelector(".round"), me = b.dataset.id === current?.id;
+    row.classList.toggle("current", me); b.classList.toggle("on", !!(me && on)); b.setAttribute("aria-label", t(me && on ? "pause" : "play"));
   });
 }
 for (const e of ["play", "pause", "ended", "seeked", "loadedmetadata"]) audio.addEventListener(e, () => { markCurrent(); tick(); });
@@ -150,130 +257,81 @@ function refresh() { $("speak").disabled = !!job || !voice || !$("text").value.t
 function showJob(text, progress) {
   $("progress").hidden = !job; $("print").classList.toggle("busy", !!job);
   $("print").style.setProperty("--done", (progress ?? 0) * 100 + "%");
-  $("progressText").textContent = text; $("speak").textContent = job ? "Working…" : "Speak"; refresh();
+  $("progressText").textContent = text; $("speak").textContent = t(job ? "working" : "speak"); refresh();
 }
-const wait = ms => new Promise(r => setTimeout(r, ms));
-async function follow(id, onUpdate) {
-  for (;;) {
-    const j = await api("jobs/" + id);
-    if (["done", "failed", "cancelled"].includes(j.state)) return j;
-    onUpdate?.(j); await wait(600);
-  }
-}
+const checked = name => document.querySelector(`[name=${name}]:checked`).value;
 async function speak() {
   if ($("speak").disabled) return;
-  job = "new"; showJob("Getting ready");
+  job = "new"; showJob(t("gettingReady"));
   try {
-    const j = await api("speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      voice, text: $("text").value, language: $("language").value, speed: +$("speed").value, quality: document.querySelector("[name=quality]:checked").value }) });
+    const j = await api("speak", json("POST", { voice, text: $("text").value, language: $("language").value, speed: +$("speed").value, quality: checked("quality"), takes: +checked("takes") }));
     await track(j.id);
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(failure(e)); }
   job = null; showJob("");
 }
 async function track(id) {
-  job = id; let start = 0, first = 0;
-  const end = await follow(id, j => {
-    let text = phase === "loading" ? "Loading the voice model" : "Getting ready";
-    if (j.progress > 0) {
-      if (!start) { start = Date.now(); first = j.progress; }
-      const left = j.progress > first ? (Date.now() - start) / (j.progress - first) * (1 - j.progress) / 1000 : 0;
-      text = `${Math.round(j.progress * 100)}%` + (left ? `, about ${left < 60 ? Math.ceil(left) + " s" : Math.ceil(left / 60) + " min"} left` : "");
-    }
-    showJob(text, j.progress);
+  job = id; const timer = {}; let take = 1;
+  const end = await follow(id, async j => {
+    // Each take is saved as soon as it is ready.
+    if (j.take > take) { take = j.take; await reload(); }
+    showJob(describeJob(j, timer), j.progress);
   });
-  if (end.state === "failed") toast(end.error);
-  if (end.state === "done") { showJob("Done", 1); await reload(end.result); const c = clips.find(c => c.id === end.result); if (c) toggle(c); }
+  if (end.state === "failed") toast(errText(end.error));
+  if (end.state !== "done") return reload();
+  showJob(t("done"), 1); await reload();
+  const first = [end.result].flat()[0], c = clips.find(c => c.id === first);
+  if (c) toggle(c);
 }
 $("speak").onclick = speak;
-$("cancel").onclick = () => { if (job && job !== "new") { api("jobs/" + job, { method: "DELETE" }).catch(() => {}); $("progressText").textContent = "Cancelling"; } };
-$("text").oninput = () => { store.set("text", $("text").value); refresh(); };
+$("cancel").onclick = () => { if (job && job !== "new") { cancelJob(job); $("progressText").textContent = t("cancelling"); } };
 $("text").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) speak(); };
-$("speed").oninput = () => { $("speedValue").textContent = (+$("speed").value).toFixed(2) + "×"; };
-$("language").onchange = () => store.set("language", $("language").value);
-document.querySelectorAll("[name=quality]").forEach(r => r.onchange = () => store.set("quality", r.value));
-
-// ---------- adding a voice ----------
-let sample = null, recorder = null, meterFrame;
-// The browser decodes any format it knows; the app always receives a plain mono WAV.
-async function toWav(blob) {
-  const ctx = new OfflineAudioContext(1, 1, 24000), decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
-  const out = new OfflineAudioContext(1, Math.ceil(decoded.duration * 24000), 24000), src = out.createBufferSource();
-  src.buffer = decoded; src.connect(out.destination); src.start();
-  const data = (await out.startRendering()).getChannelData(0), v = new DataView(new ArrayBuffer(44 + data.length * 2));
-  const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  str(0, "RIFF"); v.setUint32(4, 36 + data.length * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, 24000, true); v.setUint32(28, 48000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, data.length * 2, true);
-  const peaks = Array(80).fill(0);
-  data.forEach((x, i) => { v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true); const p = Math.floor(i / data.length * 80); peaks[p] = Math.max(peaks[p], Math.abs(x)); });
-  const top = Math.max(...peaks) || 1;
-  return { blob: new Blob([v], { type: "audio/wav" }), seconds: decoded.duration, peaks: peaks.map(p => p / top) };
-}
-async function useSample(blob) {
-  $("addError").textContent = "";
-  try { sample = await toWav(blob); } catch { $("addError").textContent = "This file could not be read as audio."; return; }
-  $("meter").replaceChildren(bars(sample.peaks, 60));
-  const a = $("samplePreview"); if (a.src) URL.revokeObjectURL(a.src); a.src = URL.createObjectURL(sample.blob); a.hidden = false;
-  if (sample.seconds < 3 || sample.seconds > 20) $("addError").textContent = `This sample is ${sample.seconds.toFixed(1)} s long. Use 3 to 20 s.`;
-}
-function openAdd() {
-  $("addForm").reset(); sample = null; $("addError").textContent = ""; $("samplePreview").hidden = true;
-  $("meter").replaceChildren(el("span", { textContent: "Record, or drop an audio file here" })); $("add").showModal();
-}
-function stopRecording() { if (recorder?.state === "recording") recorder.stop(); }
-$("record").onclick = async () => {
-  if (recorder?.state === "recording") return stopRecording();
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } }); }
-  catch { $("addError").textContent = "The microphone is not available. Allow it in the browser, or choose a file."; return; }
-  const ctx = new AudioContext(), an = ctx.createAnalyser(), data = new Uint8Array(an.fftSize), parts = [], begun = Date.now();
-  ctx.createMediaStreamSource(stream).connect(an);
-  recorder = new MediaRecorder(stream); recorder.ondataavailable = e => parts.push(e.data);
-  recorder.onstop = () => { cancelAnimationFrame(meterFrame); stream.getTracks().forEach(t => t.stop()); ctx.close(); $("record").classList.remove("on"); if ($("add").open) useSample(new Blob(parts)); };
-  recorder.start(); $("record").classList.add("on"); $("addError").textContent = "";
-  const cells = Array.from({ length: 48 }, () => el("i")), level = Array(48).fill(0), label = el("span"); $("meter").replaceChildren(...cells, label);
-  let n = 0;
-  (function draw() {
-    an.getByteTimeDomainData(data);
-    if (n++ % 4 === 0) { level.shift(); level.push(Math.max(...data.map(x => Math.abs(x - 128))) / 128); cells.forEach((c, i) => c.style.height = 3 + level[i] * 97 + "%"); }
-    const s = (Date.now() - begun) / 1000; label.textContent = clock(s); if (s > 19.5) return stopRecording();
-    meterFrame = requestAnimationFrame(draw);
-  })();
-};
-$("choose").onclick = () => $("file").click();
-$("file").onchange = () => $("file").files[0] && useSample($("file").files[0]);
-for (const e of ["dragover", "dragleave", "drop"]) $("sampler").addEventListener(e, ev => { ev.preventDefault(); $("sampler").classList.toggle("over", e === "dragover"); if (e === "drop" && ev.dataTransfer.files[0]) useSample(ev.dataTransfer.files[0]); });
-$("closeAdd").onclick = () => $("add").close();
-$("add").addEventListener("close", () => { stopRecording(); $("samplePreview").pause(); });
-$("addForm").onsubmit = async e => {
-  e.preventDefault();
-  const problem = !sample ? "Record or choose a sample first." : !$("words").value.trim() ? "Type the exact words spoken in the sample." : !$("name").value.trim() ? "Give the voice a name." : !$("permission").checked ? "Confirm that you may use this voice." : "";
-  $("addError").textContent = problem; if (problem) return;
-  const form = new FormData();
-  form.append("name", $("name").value); form.append("words", $("words").value); form.append("permission", "true"); form.append("sample", sample.blob, "sample.wav");
-  $("save").disabled = true;
-  try { const j = await api("voices", { method: "POST", body: form }); voice = j.voice; store.set("voice", voice); $("add").close(); await reload(); $("text").focus(); }
-  catch (err) { $("addError").textContent = err.message; }
-  $("save").disabled = false;
-};
+const showSpeed = () => { $("speedValue").textContent = num($("speed").value, 2) + "×"; };
+$("speed").oninput = showSpeed;
+for (const name of ["quality", "takes"]) document.querySelectorAll(`[name=${name}]`).forEach(r => r.onchange = () => store.set(name, r.value));
 
 // ---------- status ----------
+function showStatus() {
+  const s = lastStatus;
+  $("status").dataset.phase = phase;
+  const label = !s ? t("st_off") : phase === "error" && s.error ? errText(s.error) : t("st_" + phase);
+  $("statusText").textContent = label;
+  $("statusDevice").textContent = phase === "ready" && s?.device ? " " + t("st_onDevice", { device: s.device }) : "";
+  $("status").disabled = phase !== "ready" || s.jobs.length > 0; $("status").title = phase === "ready" ? t("freeHint") : label;
+}
 async function poll() {
   try {
-    const s = await api("status"); phase = s.phase;
-    const label = { starting: "Starting", loading: "Loading the voice model", ready: `Ready on ${s.device}`, sleeping: "Resting, memory is free", error: s.error }[phase];
-    $("status").dataset.phase = phase; $("status").lastElementChild.textContent = label;
-    $("status").disabled = phase !== "ready" || s.jobs.length > 0; $("status").title = phase === "ready" ? "Click to free the memory. The model loads again when you press Speak." : "";
-    const running = s.jobs.find(j => j.kind === "speak");
-    if (running && !job) { job = running.id; track(running.id).catch(e => toast(e.message)).finally(() => { job = null; showJob(""); }); }
-  } catch { phase = "error"; $("status").dataset.phase = "error"; $("status").lastElementChild.textContent = "Not running"; }
+    const s = await api("status"); phase = s.phase; lastStatus = s; showStatus();
+    // Pick up work that was started before the page was opened or reloaded.
+    for (const j of s.jobs) {
+      if (following.has(j.id)) continue;
+      if (j.kind === "speak" && !job) { job = j.id; track(j.id).catch(e => toast(failure(e))).finally(() => { job = null; showJob(""); }); }
+      if (j.kind === "voice" && !voiceJob) trackVoice(j.id, j.voice);
+    }
+  } catch { phase = "error"; lastStatus = null; showStatus(); }
   refresh(); setTimeout(poll, phase === "ready" || phase === "sleeping" ? 4000 : 1200);
 }
-$("status").onclick = () => api("sleep", { method: "POST" }).then(() => toast("Memory freed. The model loads again when you press Speak.")).catch(e => toast(e.message));
+$("status").onclick = () => api("sleep", { method: "POST" }).then(() => toast(t("freed"))).catch(e => toast(failure(e)));
 
-function setTheme(t) { document.documentElement.dataset.theme = t; store.set("theme", t); }
+// ---------- theme and interface language ----------
+function setTheme(x) { document.documentElement.dataset.theme = x; store.set("theme", x); }
 setTheme(store.get("theme", matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 $("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-$("language").append(...Object.entries(LANGUAGES).sort((a, b) => a[1].localeCompare(b[1])).map(([v, t]) => el("option", { value: v, textContent: t })));
-$("language").value = store.get("language", LANGUAGES[navigator.language.slice(0, 2)] ? navigator.language.slice(0, 2) : "en");
-$("text").value = store.get("text", ""); $(store.get("quality", "fast")).checked = true;
-drawPrint(); reload().catch(e => toast(e.message)); poll();
+function languageName(code) {
+  const name = new Intl.DisplayNames([ui], { type: "language" }).of(code);
+  return name[0].toLocaleUpperCase(ui) + name.slice(1);
+}
+function languageOptions(select) {
+  const value = select.value;
+  select.replaceChildren(...LANGUAGES.map(v => [v, languageName(v)]).sort((a, b) => a[1].localeCompare(b[1], ui)).map(([value, textContent]) => el("option", { value, textContent })));
+  select.value = value;
+}
+function applyLanguage() {
+  translatePage(); languageOptions($("language"));
+  document.querySelectorAll("[data-ui]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ui === ui));
+  showSpeed();
+}
+document.querySelectorAll("[data-ui]").forEach(b => b.onclick = () => {
+  ui = b.dataset.ui; store.set("ui", ui); applyLanguage();
+  drawVoices(); drawClips(); showStatus(); showVoiceTask();
+  $("speak").textContent = t(job ? "working" : "speak");
+});

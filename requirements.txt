@@ -1,6 +1,8 @@
 # PyTorch and OmniVoice are installed by install.py.
 transformers==5.27.1
 accelerate==1.16.0
+faster-whisper
+requests
 safetensors
 huggingface_hub
 numpy

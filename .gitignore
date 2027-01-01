@@ -4,3 +4,7 @@
 /output/
 __pycache__/
 *.pyc
+/.python/
+/pronunciations.json
+*.mv-part
+.pytest_cache/

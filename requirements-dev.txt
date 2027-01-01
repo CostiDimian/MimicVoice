@@ -1,0 +1,7 @@
+# Enough to run the tests: no PyTorch and no voice model.
+pytest
+httpx
+fastapi
+python-multipart
+numpy
+soundfile

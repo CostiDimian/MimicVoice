@@ -5,17 +5,33 @@ Ending the whole process is the only way to give all of it back.
 """
 import multiprocessing
 import time
+from pathlib import Path
+
+from . import transcribe
 
 
 class Cancelled(Exception):
     pass
 
 
-def _serve(pipe, model_dir):
+class _Transcriber:
+    """Same shape as Engine, but does not import PyTorch."""
+
+    def __init__(self, model_dir):
+        self.dir = Path(model_dir) / "transcriber"
+
+    def transcribe(self, wav_path):
+        return transcribe.transcribe(self.dir, wav_path)
+
+
+def _serve(pipe, model_dir, transcriber):
     """Child process: answer calls until the pipe closes."""
     try:
-        from .engine import Engine
-        engine = Engine(model_dir)
+        if transcriber:
+            engine = _Transcriber(model_dir)
+        else:
+            from .engine import Engine
+            engine = Engine(model_dir)
     except BaseException as e:
         pipe.send(("error", f"{type(e).__name__}: {e}"))
         return
@@ -52,10 +68,10 @@ class EngineProcess:
     def loaded(self):
         return self.process is not None and self.process.is_alive()
 
-    def _start(self):
+    def _start(self, transcriber=False):
         context = multiprocessing.get_context("spawn")
         self.pipe, theirs = context.Pipe()
-        self.process = context.Process(target=_serve, args=(theirs, self.dir), daemon=True)
+        self.process = context.Process(target=_serve, args=(theirs, self.dir, transcriber), daemon=True)
         self.process.start()
         theirs.close()
         self._answer(None)
@@ -103,6 +119,21 @@ class EngineProcess:
         try:
             self._start()
             self._call("encode_voice", str(wav_path), words, str(save_to))
+        finally:
+            self.stop()
+
+    def transcriber_ready(self):
+        return transcribe.is_ready(Path(self.dir) / "transcriber")
+
+    def download_transcriber(self, on_progress):
+        transcribe.download(Path(self.dir) / "transcriber", on_progress)
+
+    def transcribe(self, wav_path):
+        """Return {"text", "language"}. Makes room first and ends its process afterwards."""
+        self.stop()
+        try:
+            self._start(transcriber=True)
+            return self._call("transcribe", str(wav_path))
         finally:
             self.stop()
 
