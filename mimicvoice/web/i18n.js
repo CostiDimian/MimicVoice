@@ -4,7 +4,7 @@ const STRINGS = {
   en: {
     themeSwitch: "Switch between light and dark", uiLanguage: "Interface language", createSpeech: "Create speech", voice: "Voice",
     textLabel: "Text to speak", textPlaceholder: "Write what the voice should say", language: "Language", speed: "Speed", quality: "Quality",
-    fast: "Fast", best: "Best", takes: "Takes", speak: "Speak", working: "Working…", cancel: "Cancel", cancelling: "Cancelling", close: "Close",
+    fast: "Fast", best: "Best", takes: "Takes", speak: "Speak", voices: "Voices", soundHere: "The sound appears here", working: "Working…", cancel: "Cancel", cancelling: "Cancelling", close: "Close",
     clips: "Clips", search: "Search clips", noMatch: "No clip matches your search.", emptyClips: "Your clips appear here after you press Speak.",
     emptyNoVoice: "Add a voice first, then write something for it to say.",
     player: "Player", play: "Play", pause: "Pause", position: "Position", closePlayer: "Close player", clip: "Clip",
@@ -62,7 +62,7 @@ const STRINGS = {
   ro: {
     themeSwitch: "Schimbă între luminos și întunecat", uiLanguage: "Limba interfeței", createSpeech: "Creează vorbire", voice: "Voce",
     textLabel: "Textul de rostit", textPlaceholder: "Scrie ce să spună vocea", language: "Limba", speed: "Viteza", quality: "Calitate",
-    fast: "Rapidă", best: "Maximă", takes: "Variante", speak: "Rostește", working: "Lucrez…", cancel: "Anulează", cancelling: "Se anulează", close: "Închide",
+    fast: "Rapidă", best: "Maximă", takes: "Variante", speak: "Rostește", voices: "Voci", soundHere: "Sunetul apare aici", working: "Lucrez…", cancel: "Anulează", cancelling: "Se anulează", close: "Închide",
     clips: "Clipuri", search: "Caută în clipuri", noMatch: "Niciun clip nu se potrivește cu ce ai căutat.", emptyClips: "Clipurile tale apar aici după ce apeși Rostește.",
     emptyNoVoice: "Adaugă mai întâi o voce, apoi scrie ce să spună.",
     player: "Redare", play: "Redă", pause: "Pauză", position: "Poziție", closePlayer: "Închide redarea", clip: "Clip",

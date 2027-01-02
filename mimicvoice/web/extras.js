@@ -144,4 +144,4 @@ applyLanguage();
   $("language").value = store.get("language", LANGUAGES.includes(system) ? system : "en");
 }
 $("text").value = store.get("text", ""); $(store.get("quality", "fast")).checked = true; $("takes" + store.get("takes", "1")).checked = true;
-drawPrint(); reload().catch(e => toast(failure(e))); poll();
+drawSound(); reload().catch(e => toast(failure(e))); poll();

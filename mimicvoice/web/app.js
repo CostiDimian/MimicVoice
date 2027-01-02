@@ -33,6 +33,7 @@ function iconButton(cls, path, label, onclick) {
   b.setAttribute("aria-label", label); return b;
 }
 const PLAY = '<path class="p1" d="M8 5l11 7-11 7z"/><path class="p2" d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+const fiveBars = (cls = "") => { const s = el("span", { className: "ab " + cls }, ...Array.from({ length: 5 }, () => el("i"))); s.setAttribute("aria-hidden", "true"); return s; };
 const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
 const PENCIL = '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>';
 const DOTS = '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>';
@@ -88,30 +89,52 @@ function describeJob(j, timer = {}) {
   return text;
 }
 
+// Redraws a list without losing the keyboard's place in it.
+function keepFocus(box, redraw) {
+  const rows = () => [...box.querySelectorAll("[data-key]")], at = document.activeElement, row = box.contains(at) ? at.closest("[data-key]") : null;
+  const key = row?.dataset.key, index = rows().indexOf(row), nth = row ? [...row.querySelectorAll("button")].indexOf(at) : 0;
+  redraw();
+  if (!row) return;
+  const same = rows().find(r => r.dataset.key === key), next = same ?? rows()[Math.min(index, rows().length - 1)];
+  const buttons = next?.querySelectorAll("button");
+  (buttons?.[same ? nth : 0] ?? buttons?.[0])?.focus({ preventScroll: true });
+}
+
 // ---------- voices ----------
 function drawVoices() {
   if (!voices.some(v => v.name === voice)) voice = voices[0]?.name ?? "";
-  $("voices").replaceChildren(...voices.map(v => {
-    const b = el("button", { type: "button", className: "voice", title: v.words, onclick: () => pick(v.name) }, el("b", { textContent: v.name }), bars(v.peaks, 28));
-    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", v.name === voice); b.dataset.name = v.name;
+  keepFocus($("voices"), () => $("voices").replaceChildren(...voices.map(v => {
+    const b = el("button", { type: "button", className: "voice", title: `${v.name}: ${v.words}`, onclick: () => pick(v.name) }, el("b", { textContent: v.name }), bars(v.peaks, 20));
+    b.setAttribute("aria-pressed", v.name === voice); b.dataset.name = v.name;
     const tools = el("div", { className: "cardTools" },
-      iconButton("icon", PENCIL, t("editLabel", { name: v.name }), () => openVoice(v)),
-      iconButton("icon", CROSS, t("deleteLabel", { name: v.name }), () => removeVoice(v.name)));
-    return el("div", { className: "slot" }, b, tools);
-  }), el("button", { type: "button", className: "voice new", textContent: t("addVoice"), onclick: () => openVoice() }));
+      iconButton("icon pencil", PENCIL, t("editLabel", { name: v.name }), () => openVoice(v)),
+      iconButton("icon cross", CROSS, t("deleteLabel", { name: v.name }), () => removeVoice(v.name)));
+    const slot = el("div", { className: "slot" }, b, tools); slot.dataset.key = v.name; return slot;
+  }), el("button", { type: "button", className: "voice new" + (voices.length ? "" : " first"), textContent: t("addVoice"), onclick: () => openVoice() })));
   // Bring the chosen voice into view without moving the page.
-  const row = $("voices"), chosen = row.querySelector('[aria-checked="true"]')?.parentElement;
-  if (chosen) row.scrollLeft = Math.max(Math.min(row.scrollLeft, chosen.offsetLeft - row.offsetLeft), chosen.offsetLeft - row.offsetLeft + chosen.offsetWidth - row.clientWidth + 8);
-  drawPrint(); refresh();
+  const box = $("voices"), chosen = box.querySelector('[aria-pressed="true"]')?.parentElement;
+  if (chosen) {
+    const x = chosen.offsetLeft - box.offsetLeft, y = chosen.offsetTop - box.offsetTop;
+    box.scrollLeft = Math.max(Math.min(box.scrollLeft, x), x + chosen.offsetWidth - box.clientWidth + 8);
+    box.scrollTop = Math.max(Math.min(box.scrollTop, y), y + chosen.offsetHeight - box.clientHeight + 8);
+  }
+  drawSound(); refresh();
 }
 function pick(name) {
   voice = name; store.set("voice", name);
-  document.querySelectorAll(".voice[role]").forEach(b => b.setAttribute("aria-checked", b.dataset.name === name));
-  drawPrint(); refresh();
+  document.querySelectorAll(".slot .voice").forEach(b => b.setAttribute("aria-pressed", b.dataset.name === name));
+  drawSound(); refresh();
 }
-function drawPrint() {
-  const p = voices.find(v => v.name === voice)?.peaks ?? FLAT;
-  $("print").replaceChildren(bars(p, 90), bars(p, 90, "fill"));
+// The sound panel shows the open clip, else the clip being made, else the chosen voice.
+function drawSound() {
+  const name = job ? jobVoice : voice, v = voices.find(v => v.name === name), c = current;
+  for (const id of ["clock", "closePlayer"]) $(id).hidden = !c;
+  $("play").disabled = !c;
+  $("seek").inert = !c;
+  $("player").dataset.mode = c ? "clip" : job ? "job" : "voice";
+  $("nowVoice").textContent = c ? c.voice || t("clip") : name;
+  $("nowText").textContent = c ? c.text : job ? jobText : v ? t("soundHere") : "";
+  wave.set(c ? { peaks: c.peaks, mode: "clip" } : { peaks: v?.peaks ?? FLAT, mode: job ? "job" : "voice", fill: job ? jobProgress : 0 });
 }
 async function removeVoice(name) {
   if (!await ask(t("deleteVoiceTitle", { name }), t("deleteVoiceText"))) return;
@@ -127,7 +150,7 @@ function ago(at) {
 const meta = (...items) => el("small", {}, ...items.filter(Boolean).map(x => el("span", { textContent: x })));
 const length = c => clock(Math.max(1, Math.round(c.seconds)));
 function playButton(c) {
-  const b = iconButton("round", PLAY, t("play"), () => toggle(c));
+  const b = iconButton("round clipPlay", PLAY, t("play"), () => toggle(c)); b.append(fiveBars("sway"));
   b.dataset.id = c.id; return b;
 }
 const moreButton = c => {
@@ -148,13 +171,15 @@ function clipRow(list, entering) {
         el("div", { className: "takeName" }, el("b", { textContent: t("takeN", { n: k.take }) }), el("small", { textContent: length(k) })),
         el("div", { className: "tools" }, el("button", { type: "button", className: "quiet slim", textContent: t("keepThis"), onclick: () => keepTake(k) }), moreButton(k)))));
   }
+  body.dataset.key = c.id;
+  for (const r of body.querySelectorAll(".row")) r.dataset.key = r.querySelector(".round").dataset.id;
   const li = el("li", { className: "clip" + (entering ? " enter" : "") }, el("div", {}, body));
   li.dataset.ids = list.map(k => k.id).join(" ");
   if (entering) requestAnimationFrame(() => requestAnimationFrame(() => li.classList.remove("enter")));
   return li;
 }
 const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-let drawn = new Set();
+let drawn = new Set(), finishing = false;
 function drawClips() {
   $("search").hidden = clips.length <= 5;
   const wanted = $("search").hidden ? "" : plain($("search").value.trim());
@@ -164,8 +189,13 @@ function drawClips() {
   for (const list of shown) list.sort((a, b) => (a.take ?? 0) - (b.take ?? 0));
   // Only clips made since the last drawing slide in.
   const fresh = c => drawn.size > 0 && !drawn.has(c.id);
-  $("clips").replaceChildren(...(shown.length ? shown.map(list => clipRow(list, list.every(fresh)))
-    : [el("li", { className: "empty", textContent: clips.length ? t("noMatch") : voices.length ? t("emptyClips") : t("emptyNoVoice") })]));
+  keepFocus($("clips"), () => $("clips").replaceChildren(...(shown.length ? shown.map(list => {
+    const entering = list.every(fresh);
+    // The finished clip takes the place of its unfinished row at once.
+    if (entering && finishing) { $("pending").classList.add("swap"); $("pending").classList.remove("open"); }
+    return clipRow(list, entering && !finishing);
+  })
+    : [el("li", { className: "empty", textContent: clips.length ? t("noMatch") : voices.length ? t("emptyClips") : t("emptyNoVoice") })])));
   drawn = new Set(clips.map(c => c.id)); drawn.add("");
   markCurrent();
 }
@@ -185,6 +215,7 @@ async function keepTake(c) {
 }
 async function deleteClip(c) {
   if (!await ask(t("deleteClipTitle"), c.text)) return;
+  document.querySelector(`.round[data-id="${CSS.escape(c.id)}"]`)?.focus({ preventScroll: true });
   try {
     if (current?.id === c.id) closePlayer();
     await api("clips/" + enc(c.id), { method: "DELETE" });
@@ -216,23 +247,22 @@ $("menu").onkeydown = e => {
   if (to !== undefined) { e.preventDefault(); items[(to + items.length) % items.length].focus(); }
   if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); $("menu").hidePopover(); $("menu").opener?.focus(); }
 };
-$("clips").addEventListener("scroll", () => $("menu").hidePopover());
+addEventListener("scroll", () => $("menu").hidePopover(), { capture: true, passive: true });
 
 // ---------- player ----------
 const audio = new Audio(); let current = null, frame;
 function toggle(c) {
   if (current?.id === c.id) { audio.paused ? audio.play() : audio.pause(); return; }
   current = c; audio.src = `/api/clips/${enc(c.id)}?v=${c.seconds}-${c.took ?? 0}`;
-  $("nowVoice").textContent = c.voice || t("clip"); $("nowText").textContent = c.text;
-  $("seek").replaceChildren(bars(c.peaks, 100), bars(c.peaks, 100, "fill"));
-  document.body.classList.add("playing"); $("player").inert = false;
+  drawSound();
   audio.play().catch(() => {}); tick();
 }
-function closePlayer() { audio.pause(); current = null; document.body.classList.remove("playing"); $("player").inert = true; markCurrent(); }
+function closePlayer() { audio.pause(); current = null; cancelAnimationFrame(frame); drawSound(); markCurrent(); }
 function tick() {
   cancelAnimationFrame(frame);
+  if (!current) return;
   const d = audio.duration || current?.seconds || 1, at = audio.currentTime / d * 100;
-  $("seek").style.setProperty("--done", at + "%"); $("seek").setAttribute("aria-valuenow", Math.round(at));
+  wave.set({ fill: at / 100 }); $("seek").setAttribute("aria-valuenow", Math.round(at));
   $("clock").textContent = `${clock(audio.currentTime)} / ${clock(d)}`;
   if (!audio.paused) frame = requestAnimationFrame(tick);
 }
@@ -246,7 +276,7 @@ function markCurrent() {
 }
 for (const e of ["play", "pause", "ended", "seeked", "loadedmetadata"]) audio.addEventListener(e, () => { markCurrent(); tick(); });
 $("play").onclick = () => current && toggle(current);
-$("closePlayer").onclick = closePlayer;
+$("closePlayer").onclick = () => { const id = current?.id; closePlayer(); document.querySelector(`.round[data-id="${CSS.escape(id ?? "")}"]`)?.focus({ preventScroll: true }); };
 function seekTo(x) { const r = $("seek").getBoundingClientRect(); if (audio.duration) audio.currentTime = Math.min(1, Math.max(0, (x - r.left) / r.width)) * audio.duration; }
 $("seek").onpointerdown = e => { $("seek").setPointerCapture(e.pointerId); seekTo(e.clientX); };
 $("seek").onpointermove = e => { if (e.buttons) seekTo(e.clientX); };
@@ -254,20 +284,27 @@ $("seek").onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; 
 
 // ---------- speaking ----------
 function refresh() { $("speak").disabled = !!job || !voice || !$("text").value.trim() || phase === "error"; }
-function showJob(text, progress) {
-  $("progress").hidden = !job; $("print").classList.toggle("busy", !!job);
-  $("print").style.setProperty("--done", (progress ?? 0) * 100 + "%");
-  $("progressText").textContent = text; $("speak").textContent = t(job ? "working" : "speak"); refresh();
+let jobProgress = 0, jobText = "", jobVoice = "";
+function showJob(text, progress = 0) {
+  jobProgress = progress;
+  $("progress").hidden = !job; $("progressText").textContent = text;
+  // Screen readers hear each new step, not every second of the countdown.
+  const step = text.split(" · ")[0]; if ($("progressSay").textContent !== step) $("progressSay").textContent = step;
+  // The clip being made already has its place in the list. Its words stay while the row folds away.
+  $("pending").classList.toggle("open", !!job);
+  if (job) { $("pending").classList.remove("swap"); $("pendingText").textContent = jobText || t("createSpeech"); $("pendingState").textContent = text; }
+  $("speak").classList.toggle("busy", !!job); $("speakText").textContent = t(job ? "working" : "speak");
+  refresh(); drawSound();
 }
 const checked = name => document.querySelector(`[name=${name}]:checked`).value;
 async function speak() {
   if ($("speak").disabled) return;
-  job = "new"; showJob(t("gettingReady"));
+  job = "new"; jobText = $("text").value.trim(); jobVoice = voice; closePlayer(); showJob(t("gettingReady"));
   try {
     const j = await api("speak", json("POST", { voice, text: $("text").value, language: $("language").value, speed: +$("speed").value, quality: checked("quality"), takes: +checked("takes") }));
     await track(j.id);
   } catch (e) { toast(failure(e)); }
-  job = null; showJob("");
+  job = null; jobText = ""; showJob("");
 }
 async function track(id) {
   job = id; const timer = {}; let take = 1;
@@ -278,9 +315,14 @@ async function track(id) {
   });
   if (end.state === "failed") toast(errText(end.error));
   if (end.state !== "done") return reload();
-  showJob(t("done"), 1); await reload();
+  showJob(t("done"), 1);
+  // Let the last bars rise before the clip opens.
+  if (!current && !matchMedia("(prefers-reduced-motion: reduce)").matches) await wait(500);
+  finishing = true;
+  try { await reload(); } finally { finishing = false; }
   const first = [end.result].flat()[0], c = clips.find(c => c.id === first);
-  if (c) toggle(c);
+  // Never interrupt a clip that is already open.
+  if (c && !current) toggle(c);
 }
 $("speak").onclick = speak;
 $("cancel").onclick = () => { if (job && job !== "new") { cancelJob(job); $("progressText").textContent = t("cancelling"); } };
@@ -304,7 +346,7 @@ async function poll() {
     // Pick up work that was started before the page was opened or reloaded.
     for (const j of s.jobs) {
       if (following.has(j.id)) continue;
-      if (j.kind === "speak" && !job) { job = j.id; track(j.id).catch(e => toast(failure(e))).finally(() => { job = null; showJob(""); }); }
+      if (j.kind === "speak" && !job) { job = j.id; jobVoice = j.voice ?? voice; jobText = j.text ?? ""; track(j.id).catch(e => toast(failure(e))).finally(() => { job = null; jobText = ""; showJob(""); }); }
       if (j.kind === "voice" && !voiceJob) trackVoice(j.id, j.voice);
     }
   } catch { phase = "error"; lastStatus = null; showStatus(); }
@@ -333,5 +375,14 @@ function applyLanguage() {
 document.querySelectorAll("[data-ui]").forEach(b => b.onclick = () => {
   ui = b.dataset.ui; store.set("ui", ui); applyLanguage();
   drawVoices(); drawClips(); showStatus(); showVoiceTask();
-  $("speak").textContent = t(job ? "working" : "speak");
+  $("speakText").textContent = t(job ? "working" : "speak");
+});
+
+// ---------- buttons ----------
+// Colour flows into a button from where the pointer enters, and out where it leaves.
+for (const type of ["pointerover", "pointerout"]) document.addEventListener(type, e => {
+  const b = e.target.closest?.("button");
+  if (!b || b.contains(e.relatedTarget)) return;
+  const r = b.getBoundingClientRect();
+  b.style.setProperty("--x", e.clientX - r.left + "px"); b.style.setProperty("--y", e.clientY - r.top + "px");
 });

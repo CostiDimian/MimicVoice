@@ -1,0 +1,557 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-02T01:26:47+00:00",
+  "title": "Design System: MimicVoice",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#12141d",
+        "tonalRamp": [
+          "#0a0b10",
+          "#23252c",
+          "#3f414c",
+          "#5e616c",
+          "#7f828e",
+          "#a1a4b1",
+          "#c6c9d3",
+          "#eceef5"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Desk",
+        "canonical": "#1a1d29",
+        "tonalRamp": [
+          "#090b11",
+          "#22252e",
+          "#3e414f",
+          "#5d616f",
+          "#7d8291",
+          "#a0a4b4",
+          "#c5c9d6",
+          "#ebeef8"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#232736",
+        "tonalRamp": [
+          "#090b12",
+          "#212430",
+          "#3d4151",
+          "#5c6072",
+          "#7c8294",
+          "#9fa4b7",
+          "#c4c9d8",
+          "#ebeef9"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#2d3244",
+        "tonalRamp": [
+          "#090b13",
+          "#212432",
+          "#3c4154",
+          "#5b6074",
+          "#7b8297",
+          "#9ea4ba",
+          "#c3c9db",
+          "#eaeefb"
+        ]
+      },
+      "wave": {
+        "role": "neutral",
+        "displayName": "Idle Wave",
+        "canonical": "#454c66",
+        "tonalRamp": [
+          "#080a15",
+          "#1f2436",
+          "#3a415a",
+          "#58607b",
+          "#79819e",
+          "#9ba4c2",
+          "#c1c8e1",
+          "#e9eeff"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "canonical": "#eceef5",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242529",
+          "#404247",
+          "#5f6167",
+          "#808288",
+          "#a3a5ab",
+          "#c7c9ce",
+          "#edeef2"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft Text",
+        "canonical": "#9fa6bb",
+        "tonalRamp": [
+          "#080b13",
+          "#202532",
+          "#3c4153",
+          "#5a6174",
+          "#7b8296",
+          "#9da4b9",
+          "#c3c9da",
+          "#eaeefb"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Coral",
+        "canonical": "#ff7a5c",
+        "tonalRamp": [
+          "#270000",
+          "#550000",
+          "#850000",
+          "#ac2c0c",
+          "#d45336",
+          "#fc775a",
+          "#ffa78e",
+          "#ffd9c6"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Coral",
+        "canonical": "#1d0f0b",
+        "tonalRamp": [
+          "#100907",
+          "#2e221e",
+          "#4e3d39",
+          "#6f5c57",
+          "#917d78",
+          "#b4a09a",
+          "#d6c5c0",
+          "#f8ebe8"
+        ]
+      },
+      "bad": {
+        "role": "status",
+        "displayName": "Alert",
+        "canonical": "#ff8d8d",
+        "tonalRamp": [
+          "#230001",
+          "#4e000b",
+          "#7b1120",
+          "#a1393e",
+          "#c85c5e",
+          "#ef7f7f",
+          "#ffacaa",
+          "#ffdbd9"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Ready",
+        "canonical": "#69d3a7",
+        "tonalRamp": [
+          "#001304",
+          "#003218",
+          "#005430",
+          "#00754f",
+          "#24986f",
+          "#51bc91",
+          "#8dddb9",
+          "#c7fde3"
+        ]
+      },
+      "bg-light": {
+        "role": "neutral",
+        "displayName": "Ground (light)",
+        "canonical": "#eceef4",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242528",
+          "#404247",
+          "#5f6166",
+          "#808287",
+          "#a3a5aa",
+          "#c7c9ce",
+          "#edeef2"
+        ]
+      },
+      "panel-light": {
+        "role": "neutral",
+        "displayName": "Desk (light)",
+        "canonical": "#fbfbfd",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252526",
+          "#424243",
+          "#616163",
+          "#828284",
+          "#a5a5a7",
+          "#c9c9ca",
+          "#eeeeef"
+        ]
+      },
+      "raised-light": {
+        "role": "neutral",
+        "displayName": "Raised (light)",
+        "canonical": "#eef0f6",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242528",
+          "#404247",
+          "#5f6166",
+          "#808287",
+          "#a3a5aa",
+          "#c7c9ce",
+          "#edeef2"
+        ]
+      },
+      "line-light": {
+        "role": "neutral",
+        "displayName": "Line (light)",
+        "canonical": "#d6dae6",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#23252c",
+          "#3f424b",
+          "#5d616b",
+          "#7e828d",
+          "#a1a5b0",
+          "#c6c9d2",
+          "#eceef5"
+        ]
+      },
+      "wave-light": {
+        "role": "neutral",
+        "displayName": "Idle Wave (light)",
+        "canonical": "#b9c0d2",
+        "tonalRamp": [
+          "#090b11",
+          "#212530",
+          "#3c4250",
+          "#5b6171",
+          "#7c8293",
+          "#9ea5b6",
+          "#c3c9d7",
+          "#eaeef9"
+        ]
+      },
+      "hover-light": {
+        "role": "neutral",
+        "displayName": "Row Hover (light)",
+        "canonical": "#e1e4ed",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#23252a",
+          "#3f4249",
+          "#5e6169",
+          "#7f828a",
+          "#a2a5ad",
+          "#c7c9d0",
+          "#edeef3"
+        ]
+      },
+      "text-light": {
+        "role": "neutral",
+        "displayName": "Text (light)",
+        "canonical": "#1a1d2b",
+        "tonalRamp": [
+          "#090b12",
+          "#222430",
+          "#3d4151",
+          "#5c6071",
+          "#7d8193",
+          "#a0a4b7",
+          "#c5c8d8",
+          "#ebeef9"
+        ]
+      },
+      "soft-light": {
+        "role": "neutral",
+        "displayName": "Soft Text (light)",
+        "canonical": "#5b6278",
+        "tonalRamp": [
+          "#080b14",
+          "#202433",
+          "#3b4156",
+          "#596076",
+          "#7a8299",
+          "#9ca4bc",
+          "#c2c9dd",
+          "#e9eefc"
+        ]
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Coral (light)",
+        "canonical": "#e4553a",
+        "tonalRamp": [
+          "#290000",
+          "#580000",
+          "#8a0000",
+          "#b12100",
+          "#da4b31",
+          "#ff7155",
+          "#ffa38a",
+          "#ffd6c3"
+        ]
+      },
+      "on-accent-light": {
+        "role": "primary",
+        "displayName": "On Coral (light)",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "bad-light": {
+        "role": "status",
+        "displayName": "Alert (light)",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#280000",
+          "#570000",
+          "#880000",
+          "#b0221b",
+          "#d84c3f",
+          "#ff7161",
+          "#ffa393",
+          "#ffd6c9"
+        ]
+      },
+      "ok-light": {
+        "role": "status",
+        "displayName": "Ready (light)",
+        "canonical": "#1c8a5e",
+        "tonalRamp": [
+          "#001203",
+          "#003214",
+          "#00542c",
+          "#00754a",
+          "#30986b",
+          "#58bc8d",
+          "#91ddb5",
+          "#c9fde0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Product name."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Column and dialog headings."
+      },
+      "compose": {
+        "displayName": "Compose",
+        "purpose": "The text the voice will say."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Speak button."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, metadata and hints."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float-dark",
+        "value": "0 18px 50px rgb(5 6 12 / .45)",
+        "purpose": "Dialogs, menu, docked sound panel."
+      },
+      {
+        "name": "float-light",
+        "value": "0 18px 50px rgb(40 48 80 / .16)",
+        "purpose": "The same layers in light."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Entry, pointer fill, unfolding rows."
+      },
+      {
+        "name": "spring",
+        "value": "cubic-bezier(.3,1.3,.5,1)",
+        "purpose": "Press, switch thumb, icons."
+      },
+      {
+        "name": "pulse",
+        "value": ".6s ease-in-out, 80ms stagger",
+        "purpose": "Making."
+      },
+      {
+        "name": "sway",
+        "value": "1.2s ease-in-out, 150ms stagger",
+        "purpose": "Playing."
+      },
+      {
+        "name": "bar-glide",
+        "value": "90ms time constant (380ms for job progress)",
+        "purpose": "Sound panel canvas."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "1260px"
+      },
+      {
+        "name": "stacked",
+        "value": "940px"
+      },
+      {
+        "name": "narrow",
+        "value": "460px"
+      },
+      {
+        "name": "short",
+        "value": "max-height 720px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Speak Button",
+      "kind": "button",
+      "description": "The main action; five bars sway on hover and pulse while working.",
+      "html": "<button class=\"ds-speak\"><span class=\"ds-ab\" aria-hidden=\"true\"><i></i><i></i><i></i><i></i><i></i></span><span>Speak</span></button>",
+      "css": ".ds-speak{display:flex;align-items:center;justify-content:center;gap:12px;min-width:148px;padding:11px 26px 12px 22px;border-radius:14px;background:var(--accent,#ff7a5c);color:var(--on-accent,#1d0f0b);font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:1.25rem;font-weight:700}.ds-speak{position:relative;isolation:isolate;overflow:hidden;cursor:pointer;border:0;transition:transform .45s cubic-bezier(.3,1.3,.5,1),color .2s}.ds-speak::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:220%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--accent,#ff7a5c),white 18%);transform:translate(-50%,-50%) scale(0);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-speak:hover::before{transform:translate(-50%,-50%)}.ds-speak:active{transform:scale(.95);transition-duration:.1s}.ds-speak:focus-visible{outline:2px solid var(--accent,#ff7a5c);outline-offset:2px}.ds-ab{display:inline-flex;align-items:center;gap:2px;height:20px}.ds-ab>i{width:3px;height:16px;border-radius:2px;background:currentColor;transform:scaleY(.45)}",
+      "refersTo": "button-speak"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "description": "Secondary action.",
+      "html": "<button class=\"ds-quiet\">Cancel</button>",
+      "css": ".ds-quiet{padding:10px 24px;border-radius:12px;background:var(--raised,#232736);color:var(--text,#eceef5);font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;font-weight:600}.ds-quiet{position:relative;isolation:isolate;overflow:hidden;cursor:pointer;border:0;transition:transform .45s cubic-bezier(.3,1.3,.5,1),color .2s}.ds-quiet::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:220%;aspect-ratio:1;border-radius:50%;background:var(--line,#2d3244);transform:translate(-50%,-50%) scale(0);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-quiet:hover::before{transform:translate(-50%,-50%)}.ds-quiet:active{transform:scale(.95);transition-duration:.1s}.ds-quiet:focus-visible{outline:2px solid var(--accent,#ff7a5c);outline-offset:2px}",
+      "refersTo": "button-quiet"
+    },
+    {
+      "name": "Tool Button",
+      "kind": "button",
+      "description": "Text tools under the composing area.",
+      "html": "<button class=\"ds-tool\"><svg viewBox=\"0 0 24 24\"><path d=\"M9 6v12M15 6v12\"/></svg>Add a pause</button>",
+      "css": ".ds-tool{display:flex;align-items:center;gap:7px;padding:7px 14px 7px 11px;border-radius:99px;background:var(--raised,#232736);color:var(--soft,#9fa6bb);font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:.88rem}.ds-tool svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.ds-tool:hover{color:var(--text,#eceef5)}.ds-tool{position:relative;isolation:isolate;overflow:hidden;cursor:pointer;border:0;transition:transform .45s cubic-bezier(.3,1.3,.5,1),color .2s}.ds-tool::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:220%;aspect-ratio:1;border-radius:50%;background:var(--line,#2d3244);transform:translate(-50%,-50%) scale(0);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-tool:hover::before{transform:translate(-50%,-50%)}.ds-tool:active{transform:scale(.95);transition-duration:.1s}.ds-tool:focus-visible{outline:2px solid var(--accent,#ff7a5c);outline-offset:2px}",
+      "refersTo": "button-tool"
+    },
+    {
+      "name": "Round Play",
+      "kind": "button",
+      "description": "Play a clip; coral on hover and while current.",
+      "html": "<button class=\"ds-round\" aria-label=\"Play\"><svg viewBox=\"0 0 24 24\"><path d=\"M8 5l11 7-11 7z\"/></svg></button>",
+      "css": ".ds-round{width:42px;height:42px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--raised,#232736);color:var(--text,#eceef5);cursor:pointer;transition:transform .45s cubic-bezier(.3,1.3,.5,1),background .2s,color .2s}.ds-round svg{width:19px;height:19px;fill:currentColor}.ds-round:hover{background:var(--accent,#ff7a5c);color:var(--on-accent,#1d0f0b)}.ds-round:active{transform:scale(.88)}.ds-round:focus-visible{outline:2px solid var(--accent,#ff7a5c);outline-offset:2px}",
+      "refersTo": "button-round"
+    },
+    {
+      "name": "Voice Row",
+      "kind": "card",
+      "description": "A saved voice with its voiceprint; shown selected.",
+      "html": "<button class=\"ds-voice\" role=\"radio\" aria-checked=\"true\"><b>Ana</b><span aria-hidden=\"true\"><i style=\"height:6px\"></i><i style=\"height:8px\"></i><i style=\"height:14px\"></i><i style=\"height:26px\"></i><i style=\"height:34px\"></i><i style=\"height:30px\"></i><i style=\"height:20px\"></i><i style=\"height:38px\"></i><i style=\"height:28px\"></i><i style=\"height:16px\"></i><i style=\"height:8px\"></i><i style=\"height:6px\"></i><i style=\"height:22px\"></i><i style=\"height:32px\"></i><i style=\"height:40px\"></i><i style=\"height:24px\"></i></span></button>",
+      "css": ".ds-voice{display:flex;align-items:center;justify-content:space-between;gap:10px;width:192px;min-height:54px;padding:8px 12px;border:0;border-radius:12px;background:var(--raised,#232736);color:var(--text,#eceef5);font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;cursor:pointer}.ds-voice b{font-weight:600}.ds-voice span{display:flex;align-items:center;gap:1px;height:26px;color:var(--accent,#ff7a5c)}.ds-voice i{width:2px;border-radius:2px;background:currentColor;zoom:.65}.ds-voice:active{opacity:.9}.ds-voice:hover{color:var(--text,#eceef5)}.ds-voice:focus-visible{outline:2px solid var(--accent,#ff7a5c);outline-offset:2px}",
+      "refersTo": "voice-row-selected"
+    },
+    {
+      "name": "Sound Panel Waveform",
+      "kind": "custom",
+      "description": "The signature: played share in coral with a 3px cursor.",
+      "html": "<div class=\"ds-sound\" role=\"img\" aria-label=\"Playing\"><i class=\"on\" style=\"height:6px\"></i><i class=\"on\" style=\"height:8px\"></i><i class=\"on\" style=\"height:14px\"></i><i class=\"on\" style=\"height:26px\"></i><i class=\"on\" style=\"height:34px\"></i><i class=\"on\" style=\"height:30px\"></i><i class=\"on\" style=\"height:20px\"></i><i class=\"on\" style=\"height:38px\"></i><i class=\"on\" style=\"height:28px\"></i><b></b><i style=\"height:16px\"></i><i style=\"height:8px\"></i><i style=\"height:6px\"></i><i style=\"height:22px\"></i><i style=\"height:32px\"></i><i style=\"height:40px\"></i><i style=\"height:24px\"></i><i style=\"height:18px\"></i><i style=\"height:30px\"></i><i style=\"height:36px\"></i><i style=\"height:14px\"></i><i style=\"height:10px\"></i><i style=\"height:26px\"></i><i style=\"height:20px\"></i><i style=\"height:8px\"></i></div>",
+      "css": ".ds-sound{display:flex;align-items:center;gap:2px;height:56px}.ds-sound i{width:3px;border-radius:2px;background:var(--wave,#454c66)}.ds-sound i.on{background:var(--accent,#ff7a5c)}.ds-sound b{width:3px;height:100%;border-radius:2px;background:var(--accent,#ff7a5c)}"
+    },
+    {
+      "name": "Working Line",
+      "kind": "custom",
+      "description": "Waiting state: pulsing bars, words, progress and time left.",
+      "html": "<div class=\"ds-work\" role=\"status\"><span class=\"ds-ab\" aria-hidden=\"true\"><i></i><i></i><i></i><i></i><i></i></span><span>Speaking · 40%, about 12 s left</span></div>",
+      "css": ".ds-work{display:flex;align-items:center;gap:12px;color:var(--soft,#9fa6bb);font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:.9rem;font-variant-numeric:tabular-nums}.ds-work .ds-ab{color:var(--accent,#ff7a5c)}.ds-ab{display:inline-flex;align-items:center;gap:2px;height:20px}.ds-ab>i{width:3px;height:16px;border-radius:2px;background:currentColor;transform:scaleY(.45)}.ds-ab>i{animation:ds-pulse .6s ease-in-out infinite}.ds-ab>i:nth-child(2){animation-delay:80ms}.ds-ab>i:nth-child(3){animation-delay:160ms}.ds-ab>i:nth-child(4){animation-delay:240ms}.ds-ab>i:nth-child(5){animation-delay:320ms}@keyframes ds-pulse{0%,100%{transform:scaleY(.38)}50%{transform:none}}@media (prefers-reduced-motion:reduce){.ds-ab>i{animation:none}}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "description": "Dialog and search fields; coral border on focus.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Voice name\">",
+      "css": ".ds-input{width:220px;padding:10px 12px;border:1.5px solid transparent;border-radius:11px;background:var(--raised,#232736);color:var(--text,#eceef5);outline:0;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:15px;transition:border-color .25s;caret-color:var(--accent,#ff7a5c)}.ds-input:hover,.ds-input:active{border-color:transparent}.ds-input:focus,.ds-input:focus-visible{border-color:var(--accent,#ff7a5c)}",
+      "refersTo": "input"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "description": "Server state in words with a dot.",
+      "html": "<button class=\"ds-status\"><i></i>Ready</button>",
+      "css": ".ds-status{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:var(--panel,#1a1d29);color:var(--soft,#9fa6bb);font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:.87rem}.ds-status i{width:8px;height:8px;border-radius:50%;background:var(--ok,#69d3a7)}.ds-status{position:relative;isolation:isolate;overflow:hidden;cursor:pointer;border:0;transition:transform .45s cubic-bezier(.3,1.3,.5,1),color .2s}.ds-status::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:220%;aspect-ratio:1;border-radius:50%;background:var(--raised,#232736);transform:translate(-50%,-50%) scale(0);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-status:hover::before{transform:translate(-50%,-50%)}.ds-status:active{transform:scale(.95);transition-duration:.1s}.ds-status:focus-visible{outline:2px solid var(--accent,#ff7a5c);outline-offset:2px}",
+      "refersTo": "status-chip"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Sound Desk",
+    "overview": "One quiet desk for turning text into a voice. Voices sit on the left, the writing surface and its sound sit in the middle, finished takes sit on the right. The grounds are blue-black in dark and cool grey in light, and coral marks what is chosen, what acts and what is sounding. (The name is derived from the build and has not been separately confirmed by the user.)\n\nThe voice is the subject, so shape comes from real sound: thin rounded bars drawn from audio peaks. The one large motion moment is the sound panel under the text, which rises while a voice is made and then plays it. Everything else answers quickly and stays cheap, because the page shares the computer with a heavy model.",
+    "keyCharacteristics": [
+      "Three columns on a wide screen, one column with a docked sound panel on a narrow one.",
+      "Tonal layers separate areas; shadows belong to floating layers only.",
+      "Soft rounded rectangles, pills and circles.",
+      "Five-bar icons that pulse while something is made and sway while it plays.",
+      "Dark and light themes from the same token names; Romanian and English are equal."
+    ],
+    "rules": [
+      {
+        "name": "The Coral Means Live Rule",
+        "body": "Coral marks an action, a selection or sound in progress. Large resting surfaces stay neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Biggest Words Are Yours Rule",
+        "body": "The user's own text is the largest type on the page.",
+        "section": "typography"
+      },
+      {
+        "name": "The Floating Only Rule",
+        "body": "A shadow means the layer floats above the page. Anything that sits in the layout is separated by tone, or by a single `line` border.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** draw waveforms from real audio peaks, and show a flat resting line when there is no sound yet.",
+      "**Do** keep the sound panel as the single large animated waveform of the main view; list voiceprints and five-bar icons stay small.",
+      "**Do** say what the computer is doing in words, with progress, time left and cancel.",
+      "**Do** add every color as a token with both a dark and a light value.",
+      "**Do** keep keyboard access, the coral focus outline and the reduced-motion behavior on every new control.",
+      "**Do** animate transform, opacity and color, on `cubic-bezier(.16, 1, .3, 1)` for entry and `cubic-bezier(.3, 1.3, .5, 1)` for controls."
+    ],
+    "donts": [
+      "**Don't** add decorative waveforms that stand for no sound. The five bars are reserved for making and playing states and the Speak button.",
+      "**Don't** add a second player or a separate progress bar beside the sound panel.",
+      "**Don't** put a shadow on anything that sits in the layout.",
+      "**Don't** load fonts, scripts or assets from outside the app; it must work offline under its own Content-Security-Policy.",
+      "**Don't** invent testimonials or usage numbers."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "49d06ea48546e9317d03b9f6694da6e1a9efd4f39934f110ff7c978f88e15895"
+  }
+}

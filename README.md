@@ -2,7 +2,7 @@
 
 Type a text and hear it in a voice you added from a few seconds of audio. It runs on your own computer: no account, no cloud, no training step.
 
-![MimicVoice with three voices, a text and a list of clips](docs/screenshot.png)
+![MimicVoice with voices on the left, the text and its sound in the middle, and the clips on the right](docs/screenshot.png)
 
 - **Voice cloning** from a 5 to 10 second sample, recorded in the app or loaded from a file
 - **31 languages** in the menu, including Romanian and English
