@@ -11,9 +11,10 @@
 <script src="wave.js" defer></script>
 <script src="app.js" defer></script>
 <script src="voice.js" defer></script>
+<script src="spelling.js" defer></script>
 <script src="extras.js" defer></script>
 </head>
-<body>
+<body spellcheck="false">
 <header>
   <img src="icon.svg" alt="" width="30" height="30">
   <h1>MimicVoice</h1>
@@ -31,7 +32,9 @@
 
   <section class="desk" data-i18n-label="createSpeech">
     <label class="hidden" for="text" data-i18n="textLabel"></label>
-    <textarea id="text" maxlength="5000" data-i18n-ph="textPlaceholder"></textarea>
+    <div class="write"><div class="marks" id="marks" aria-hidden="true"></div><textarea id="text" maxlength="5000" data-i18n-ph="textPlaceholder" aria-describedby="typoSay"></textarea></div>
+    <span class="hidden" id="typoSay"></span>
+    <div id="typo" class="popup" popover role="menu" data-i18n-label="spelling"></div>
     <div class="suggest" id="suggest" hidden>
       <div><span data-i18n="suggestion"></span><p id="suggestText" lang="ro"></p></div>
       <button type="button" class="quiet slim" id="useSuggestion" data-i18n="use"></button>

@@ -10,6 +10,7 @@ import time
 import traceback
 import uuid
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import quote, urlsplit
 
 import numpy as np
@@ -20,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, library
+from . import __version__, library, spelling
 from .library import error, fail, lock
 from .text import apply_pronunciations, normalize, parse, suggest_diacritics
 from .worker import Cancelled, EngineProcess
@@ -644,6 +645,27 @@ class SuggestRequest(BaseModel):
 @app.post("/api/suggest")
 def suggest(body: SuggestRequest):
     return {"suggestion": suggest_diacritics(body.text) if body.language == "ro" else None}
+
+
+class SpellingRequest(SuggestRequest):
+    ignore: list[Annotated[str, Field(max_length=100)]] = Field([], max_length=1000)
+
+
+@app.post("/api/spelling")
+def check_spelling(body: SpellingRequest):
+    with lock:
+        said = [part for rule in library.read_rules() for part in rule["word"].split()]
+    return {"typos": spelling.typos(body.text, body.language, body.ignore + said)}
+
+
+class CorrectionsRequest(BaseModel):
+    word: str = Field(max_length=100)
+    language: str = Field(pattern=LANGUAGE)
+
+
+@app.post("/api/corrections")
+def corrections(body: CorrectionsRequest):
+    return {"words": spelling.corrections(body.word, body.language)}
 
 
 class Rule(BaseModel):

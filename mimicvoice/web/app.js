@@ -227,6 +227,17 @@ async function deleteClip(c) {
 }
 
 // ---------- clip menu ----------
+// Puts a menu under its anchor, or above when there is more room, and never over it. A long one scrolls.
+function placeMenu(menu, r, right) {
+  menu.style.maxHeight = "";
+  const gap = 6, edge = 8, below = innerHeight - r.bottom - gap - edge, above = r.top - gap - edge;
+  const need = menu.offsetHeight, under = need <= below || below >= above;
+  const h = Math.min(need, Math.max(under ? below : above, 60));
+  menu.style.maxHeight = h + "px";
+  const left = right ? r.right - menu.offsetWidth : r.left;
+  menu.style.left = Math.max(edge, Math.min(left, innerWidth - menu.offsetWidth - edge)) + "px";
+  menu.style.top = Math.max(edge, under ? r.bottom + gap : r.top - gap - h) + "px";
+}
 function openMenu(c, button) {
   const item = (label, onclick) => el("button", { type: "button", textContent: label, onclick: () => { $("menu").hidePopover(); onclick(); } });
   const link = (label, format) => el("a", { textContent: label, href: `/api/clips/${enc(c.id)}?download=true&format=${format}`, download: "", onclick: () => $("menu").hidePopover() });
@@ -236,9 +247,7 @@ function openMenu(c, button) {
   items.forEach(i => i.setAttribute("role", "menuitem"));
   items.at(-1).className = "bad";
   const menu = $("menu"); menu.replaceChildren(...items); menu.showPopover();
-  const r = button.getBoundingClientRect(), h = menu.offsetHeight;
-  menu.style.left = Math.max(8, r.right - menu.offsetWidth) + "px";
-  menu.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
+  placeMenu(menu, button.getBoundingClientRect(), true);
   menu.opener = button; items[0].focus();
 }
 $("menu").onkeydown = e => {
@@ -247,7 +256,8 @@ $("menu").onkeydown = e => {
   if (to !== undefined) { e.preventDefault(); items[(to + items.length) % items.length].focus(); }
   if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); $("menu").hidePopover(); $("menu").opener?.focus(); }
 };
-addEventListener("scroll", () => $("menu").hidePopover(), { capture: true, passive: true });
+addEventListener("scroll", e => { if (e.target !== $("menu")) $("menu").hidePopover(); }, { capture: true, passive: true });
+addEventListener("resize", () => $("menu").hidePopover());
 
 // ---------- player ----------
 const audio = new Audio(); let current = null, frame;

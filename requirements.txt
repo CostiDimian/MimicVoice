@@ -13,3 +13,4 @@ audioop-lts; python_version >= "3.13"
 fastapi
 uvicorn
 python-multipart
+spylls==0.1.7

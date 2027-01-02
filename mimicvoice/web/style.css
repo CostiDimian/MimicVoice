@@ -44,17 +44,17 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 @keyframes ring { from { opacity: .7; } to { opacity: 0; transform: scale(1.7); } }
 
 /* Colour flows in from the pointer (--x, --y are set in app.js). */
-.primary, .quiet, .danger, .textTools button, .icon, .voice, .uilang button, .status, #menu > * { position: relative; isolation: isolate; overflow: hidden; }
-.primary::before, .quiet::before, .danger::before, .textTools button::before, .icon::before, .voice::before, .status::before, #menu > ::before {
+.primary, .quiet, .danger, .textTools button, .icon, .voice, .uilang button, .status, :is(#menu, #typo) > * { position: relative; isolation: isolate; overflow: hidden; }
+.primary::before, .quiet::before, .danger::before, .textTools button::before, .icon::before, .voice::before, .status::before, :is(#menu, #typo) > ::before {
   content: ""; position: absolute; z-index: -1; left: var(--x, 50%); top: var(--y, 50%); width: 300%; aspect-ratio: 1; border-radius: 50%;
   background: var(--ink, var(--line)); transform: translate(-50%, -50%) scale(0); transition: transform .5s var(--out); pointer-events: none;
 }
 @media (hover: hover) {
-  :is(.primary, .quiet, .danger, .textTools button, .icon, .status):not(:disabled):hover::before, .slot:hover .voice::before, .voice.new:hover::before, #menu > :hover::before { transform: translate(-50%, -50%); }
+  :is(.primary, .quiet, .danger, .textTools button, .icon, .status):not(:disabled):hover::before, .slot:hover .voice::before, .voice.new:hover::before, :is(#menu, #typo) > :hover::before { transform: translate(-50%, -50%); }
 }
 .primary, .quiet, .danger, .textTools button, .round, .icon { transition: transform .45s var(--spring), color .2s, background .2s, opacity .2s; }
 :is(.primary, .quiet, .danger, .textTools button):not(:disabled):active { transform: scale(.95); transition-duration: .1s; }
-:is(.voice, .uilang button, #menu > *, .status:not(:disabled)):active { transform: scale(.97); transition-duration: .1s; }
+:is(.voice, .uilang button, :is(#menu, #typo) > *, .status:not(:disabled)):active { transform: scale(.97); transition-duration: .1s; }
 :is(.round, .icon):not(:disabled):active { transform: scale(.88); transition-duration: .1s; }
 
 header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
@@ -105,7 +105,15 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 216px minma
 .bars { display: block; width: 100%; stroke: none; fill: currentColor; }
 
 .desk { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; background: var(--panel); border-radius: 20px; transition: background .3s; }
-#text { flex: 1; min-height: 90px; padding: 22px 26px 12px; resize: none; border: 0; outline: 0; background: none; font-size: 1.6rem; line-height: 1.4; letter-spacing: -.012em; }
+/* The marks lie exactly under the text, so both share every setting that moves a letter. */
+.write { position: relative; flex: 1; display: flex; min-height: 90px; }
+.marks { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; pointer-events: none; }
+.marks u { text-decoration: underline wavy var(--bad) 1.5px; text-underline-offset: 4px; text-decoration-skip-ink: none; animation: fade .3s; }
+:is(#menu, #typo) > .note { color: var(--soft); }
+#typo { transform-origin: top left; }
+@keyframes fade { from { text-decoration-color: transparent; } }
+#text { position: relative; flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: none; }
+#text, .marks { padding: 22px 26px 12px; font-size: 1.6rem; line-height: 1.4; letter-spacing: -.012em; }
 ::placeholder { color: var(--soft); opacity: 1; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 10px 26px 0; }
 .field { font-size: .84rem; }
@@ -256,11 +264,13 @@ mark { background: color-mix(in srgb, var(--accent) 28%, transparent); color: in
 .takeName small { display: block; }
 .take .tools { align-items: center; gap: 2px; }
 
-#menu { position: fixed; inset: auto; margin: 0; padding: 6px; min-width: 190px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: var(--shadow); transform-origin: top right; }
-#menu:popover-open { display: grid; animation: pop .2s var(--out); }
-#menu > * { display: block; padding: 8px 12px; border-radius: 9px; text-align: left; text-decoration: none; color: inherit; font-size: .92rem; white-space: nowrap; --ink: var(--raised); transition: transform .45s var(--spring); }
-#menu > :focus-visible { background: var(--raised); }
-#menu .bad { color: var(--bad); }
+:is(#menu, #typo) { position: fixed; inset: auto; margin: 0; padding: 6px; min-width: 190px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: var(--shadow); transform-origin: top right; }
+:is(#menu, #typo) { overflow: hidden auto; scrollbar-width: thin; }
+:is(#menu, #typo) > * { flex: none; }
+:is(#menu, #typo):popover-open { display: grid; animation: pop .2s var(--out); }
+:is(#menu, #typo) > * { display: block; padding: 8px 12px; border-radius: 9px; text-align: left; text-decoration: none; color: inherit; font-size: .92rem; white-space: nowrap; --ink: var(--raised); transition: transform .45s var(--spring); }
+:is(#menu, #typo) > :focus-visible { background: var(--raised); }
+:is(#menu, #typo) .bad { color: var(--bad); }
 
 .round.small { width: 34px; height: 34px; }
 .round.small svg { width: 16px; height: 16px; }
@@ -320,7 +330,8 @@ dialog .parts textarea { margin-top: 0; }
   .new { width: 150px; margin: 0; }
   .new:not(.first) { background: none; }
   .desk { overflow: visible; }
-  #text { min-height: 180px; padding: 18px 18px 10px; font-size: 1.35rem; }
+  .write { min-height: 180px; }
+  #text, .marks { padding: 18px 18px 10px; font-size: 1.35rem; }
   .controls, .textTools { padding-inline: 18px; }
   .suggest { margin-inline: 18px; }
   #speak { flex: 1 1 100%; margin-top: 8px; }
@@ -341,6 +352,23 @@ dialog .parts textarea { margin-top: 0; }
   .suggest > div { flex-basis: 100%; }
   .wave { height: 64px; }
 }
+/* Short pages, as when zoomed in: the suggestion takes one scrolling line and the sound gives up height. */
+@media (max-height: 640px) {
+  .suggest { padding-block: 6px; }
+  .suggest p { max-height: 1.5em; }
+  .seek { height: 40px; margin-top: 4px; }
+}
+@media (max-height: 640px) and (min-width: 941px) {
+  .write { min-height: 72px; }
+  #text, .marks { padding-top: 14px; font-size: 1.35rem; }
+  .player { padding-block: 8px 10px; }
+  .desk:has(#suggest:not([hidden])) .seek { height: 28px; }
+}
+/* Too short for a panel that stays at the bottom. */
+@media (max-height: 420px) and (max-width: 940px) {
+  body { padding-bottom: 14px; }
+  .player { position: static; margin-top: 14px; border-radius: 0 0 20px 20px; box-shadow: none; }
+}
 /* Less motion: nothing moves or grows, but colour and fading still tell what changed. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition-property: opacity, color, background-color !important; }
@@ -348,6 +376,6 @@ dialog .parts textarea { margin-top: 0; }
   .switch:active .thumb { scale: none; }
   input[type="range"]::-webkit-slider-thumb { transform: none !important; } input[type="range"]::-moz-range-thumb { transform: none !important; }
   .gen, .busy .ab { animation: blink 1.6s ease-in-out infinite !important; }
-  :is(.primary, .quiet, .danger, .textTools button, .icon, .voice, .status)::before, #menu > ::before { transform: translate(-50%, -50%) !important; opacity: 0; transition: opacity .2s !important; }
-  :is(.primary, .quiet, .danger, .textTools button, .icon, .status):not(:disabled):hover::before, .slot:hover .voice::before, .voice.new:hover::before, #menu > :hover::before { opacity: 1; }
+  :is(.primary, .quiet, .danger, .textTools button, .icon, .voice, .status)::before, :is(#menu, #typo) > ::before { transform: translate(-50%, -50%) !important; opacity: 0; transition: opacity .2s !important; }
+  :is(.primary, .quiet, .danger, .textTools button, .icon, .status):not(:disabled):hover::before, .slot:hover .voice::before, .voice.new:hover::before, :is(#menu, #typo) > :hover::before { opacity: 1; }
 }

@@ -13,6 +13,7 @@ $("pause").onclick = () => {
 const answers = new Map(); // text -> suggestion, or null when there is none or it was ignored
 let suggestTimer;
 function textChanged() {
+  checkSpelling();
   store.set("text", $("text").value); $("suggest").hidden = true; refresh();
   if (phase === "sleeping" && $("text").value.trim()) { phase = "loading"; api("wake", { method: "POST" }).catch(() => {}); }
   clearTimeout(suggestTimer); suggestTimer = setTimeout(suggest, 900);
@@ -44,11 +45,11 @@ function showSuggestion(text) {
 $("useSuggestion").onclick = () => {
   const better = answers.get($("text").value);
   if (!better) return;
-  $("text").value = better; answers.set(better, null); store.set("text", better); $("suggest").hidden = true; refresh(); $("text").focus();
+  $("text").value = better; answers.set(better, null); store.set("text", better); $("suggest").hidden = true; refresh(); checkSpelling(); $("text").focus();
 };
 $("ignoreSuggestion").onclick = () => { answers.set($("text").value, null); $("suggest").hidden = true; $("text").focus(); };
 $("text").oninput = textChanged;
-$("language").onchange = () => { store.set("language", $("language").value); $("suggest").hidden = true; };
+$("language").onchange = () => { store.set("language", $("language").value); $("suggest").hidden = true; typos = []; checkSpelling(); };
 
 // ---------- pronunciations ----------
 function pronRow(rule = { word: "", say: "" }) {
@@ -144,4 +145,4 @@ applyLanguage();
   $("language").value = store.get("language", LANGUAGES.includes(system) ? system : "en");
 }
 $("text").value = store.get("text", ""); $(store.get("quality", "fast")).checked = true; $("takes" + store.get("takes", "1")).checked = true;
-drawSound(); reload().catch(e => toast(failure(e))); poll();
+checkSpelling(); drawSound(); reload().catch(e => toast(failure(e))); poll();

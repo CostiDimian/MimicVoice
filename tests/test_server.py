@@ -596,6 +596,19 @@ def test_suggest(app):
     assert ask("Imi place branza.", "en") == {"suggestion": None}
 
 
+def test_spelling(app):
+    def ask(text, language, **more):
+        return app.http.post("/api/spelling", json={"text": text, "language": language, **more}).json()["typos"]
+
+    assert ask("I recieve it", "en") == [[2, 9]]
+    assert ask("I recieve it", "en", ignore=["Recieve"]) == []
+    assert ask("I recieve it", "fr") == []
+    app.http.put("/api/pronunciations", json={"rules": [{"word": "recieve", "say": "receive"}]})
+    assert ask("I recieve it", "en") == []
+    words = app.http.post("/api/corrections", json={"word": "recieve", "language": "en"}).json()["words"]
+    assert words[0] == "receive"
+
+
 def test_pronunciations(app):
     assert app.http.get("/api/pronunciations").json() == {"rules": []}
     assert app.library()["pronunciations"] == []

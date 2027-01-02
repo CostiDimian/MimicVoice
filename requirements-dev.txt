@@ -5,3 +5,4 @@ fastapi
 python-multipart
 numpy
 soundfile
+spylls==0.1.7

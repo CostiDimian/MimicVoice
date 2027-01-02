@@ -67,6 +67,12 @@ The first clip of a new voice takes about 20 seconds more. Without the graphics 
 - Use the correct letters of the language (for Romanian: ă â î ș ț).
 - The Romanian ț sometimes comes out as s, t or c, and this depends mostly on the voice. Make 3 takes and keep the best one, or redo only the sentence that went wrong; if it happens often, try another sample. In our test (four sentences, 42 ț per group), best of 3 raised the ț heard correctly from 38% to 64%; real speakers scored 71% with the same checker. Best quality, respelling it as "ts" and other model settings did not help.
 
+## Spelling
+
+When the language is Romanian or English, the app underlines possible typos in your text. Click an underlined word to see corrections, or to ignore it from now on. This works without internet, and the browser's own check is turned off because it often has only English. Names inside a sentence, words in your pronunciation list and British spellings are not marked. It checks spelling, not grammar. Text in the other languages is not checked.
+
+If you update from an older version, run the installer again so this can work.
+
 ## Your files and privacy
 
 Voices are stored in `voices/` and clips in `output/`, inside the app's folder. Nothing is uploaded: the server accepts connections from your own computer only, and the internet is used only by the installer and, if you agree to it, to download the model that writes the words of your samples. Git ignores both folders, except for the included `Cosmin` voice, so the voices you add are not published if you push your copy.
@@ -92,5 +98,7 @@ Only clone your own voice or the voice of someone who agreed to it. Do not use i
 ## Licenses
 
 The code in this repository is under the [MIT License](LICENSE).
+
+The spelling check uses [spylls](https://github.com/zverok/spylls) (MPL-2.0) and two word lists that keep their own licenses: [Romanian](mimicvoice/dictionaries/ro.LICENSE.txt) (Rospell; GPL-2.0, LGPL-2.1 or MPL-1.1) and [English](mimicvoice/dictionaries/en.LICENSE.txt) (SCOWL; MIT and BSD).
 
 It uses [OmniVoice](https://github.com/k2-fsa/OmniVoice) (code: Apache-2.0). The [voice model](https://huggingface.co/k2-fsa/OmniVoice) is downloaded separately and is licensed **CC-BY-NC, for non-commercial use only**. Its audio tokenizer has its own license, included in the download.
