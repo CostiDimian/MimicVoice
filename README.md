@@ -69,7 +69,9 @@ The first clip of a new voice takes about 20 seconds more. Without the graphics 
 
 ## Your files and privacy
 
-Voices are stored in `voices/` and clips in `output/`, inside the app's folder. Nothing is uploaded: the server accepts connections from your own computer only, and the internet is used only by the installer and, if you agree to it, to download the model that writes the words of your samples. Git ignores both folders, so your voice is not published if you push your copy.
+Voices are stored in `voices/` and clips in `output/`, inside the app's folder. Nothing is uploaded: the server accepts connections from your own computer only, and the internet is used only by the installer and, if you agree to it, to download the model that writes the words of your samples. Git ignores both folders, except for the included `Cosmin` voice, so the voices you add are not published if you push your copy.
+
+`Cosmin` is the default voice, so you can try the app right away. It is a clone of a real person's voice, included with his permission; its sample is AI-generated, not a recording of him. You can delete it in the app like any other voice.
 
 ## Settings
 

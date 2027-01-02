@@ -1,6 +1,7 @@
 /.venv/
 /model/
-/voices/
+/voices/*
+!/voices/Cosmin/
 /output/
 __pycache__/
 *.pyc
